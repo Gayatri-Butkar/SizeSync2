@@ -84,7 +84,7 @@ app.patch("/api/profile", requireAuth, asyncRoute(async (req, res) => {
   }).strict().safeParse(req.body);
   if (!parsed.success || Object.keys(parsed.data ?? {}).length === 0) return res.status(400).json({ error: "Provide a valid name or phone number" });
   const user = await prisma.user.update({
-    where: { id: req.userId },
+    where: { id: req.userId! },
     data: parsed.data,
     select: { id: true, name: true, email: true, phone: true, role: true }
   });
@@ -247,14 +247,14 @@ app.post("/api/checkout", requireAuth, asyncRoute(async (req, res) => {
 }));
 app.get("/api/orders", requireAuth, asyncRoute(async (req, res) => {
   const orders = await prisma.order.findMany({
-    where: { userId: req.userId },
+    where: { userId: req.userId! },
     include: { items: true },
     orderBy: { createdAt: "desc" }
   });
   return res.json({ items: orders.map(order => ({ ...order, total: order.totalPaise / 100, currency: "INR" })) });
 }));
 app.get("/api/orders/:id", requireAuth, asyncRoute(async (req, res) => {
-  const order = await prisma.order.findFirst({ where: { id: req.params.id, userId: req.userId }, include: { items: true } });
+  const order = await prisma.order.findFirst({ where: { id: req.params.id, userId: req.userId! }, include: { items: true } });
   if (!order) return res.status(404).json({ error: "Order not found" });
   return res.json({ order: { ...order, total: order.totalPaise / 100, currency: "INR" } });
 }));
