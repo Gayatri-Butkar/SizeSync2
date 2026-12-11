@@ -23,6 +23,8 @@ npm run db:generate
 npm run db:migrate --workspace @sizesync/api -- --name init
 npm run db:seed
 npm run check
+npm run test:api
+npm run check
 ```
 
 ## 2. Start the app
