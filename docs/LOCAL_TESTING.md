@@ -20,7 +20,7 @@ Then run:
 
 ```cmd
 npm run db:generate
-npm run db:migrate --workspace @sizesync/api -- --name init
+npm run db:push
 npm run db:seed
 npm run check
 npm run test:api
