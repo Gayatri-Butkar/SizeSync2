@@ -7,7 +7,7 @@ Use Node.js 20 LTS or newer. From the repository root in Windows CMD:
 ```cmd
 git pull
 npm install
-copy .env.example .env
+if not exist .env copy .env.example .env
 ```
 
 Edit `.env` and set a long random `JWT_SECRET`. Generate one with:
