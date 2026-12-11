@@ -53,3 +53,30 @@ npm run dev:api
 ```
 
 The SQLite database is local development data and should not be committed. Production deployment will use a managed database and secure environment variables.
+
+
+## Customer API features (implemented)
+All routes below except catalogue and health require `Authorization: Bearer <token>`.
+
+### Authentication
+- POST `/api/auth/register` — create account; password is hashed with bcrypt.
+- POST `/api/auth/login` — verify credentials and issue a 7-day JWT.
+- POST `/api/auth/logout` — stateless logout acknowledgement; the app must discard its token.
+- GET `/api/auth/me` — current customer.
+
+### Profile and measurements
+- PATCH `/api/profile` — update name and/or phone.
+- POST / GET `/api/measurements` — save and list body measurements per category.
+
+### Cart
+- GET `/api/cart` — retrieve cart and totals.
+- POST `/api/cart/items` — add a product variant (size) and quantity.
+- PATCH `/api/cart/items/:itemId` — change quantity.
+- DELETE `/api/cart/items/:itemId` — remove an item.
+
+### Orders
+- POST `/api/checkout` with `shippingAddress` — validates stock, creates a PENDING order, decrements stock and clears the cart in a database transaction.
+- GET `/api/orders` and GET `/api/orders/:id` — customer order history/details.
+- Checkout does not collect payment. A payment provider and verified webhook flow are a separate milestone.
+
+For production, set a long random `JWT_SECRET`, use HTTPS, add rate limiting and email verification, and review privacy/retention requirements before storing customer measurements.
