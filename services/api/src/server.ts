@@ -132,7 +132,7 @@ app.get("/api/products", asyncRoute(async (req, res) => {
 }));
 app.get("/api/products/:id", asyncRoute(async (req, res) => {
   const product = await prisma.product.findFirst({
-    where: { OR: [{ id: req.params.id }, { slug: req.params.id }], isActive: true },
+    where: { OR: [{ id: String(req.params.id) }, { slug: String(req.params.id) }], isActive: true },
     include: {
       brand: { select: { name: true } },
       variants: { where: { isActive: true }, select: { id: true, size: true, stock: true } },
@@ -150,13 +150,13 @@ app.get("/api/wishlist", requireAuth, asyncRoute(async (req, res) => {
   return res.json({ items: items.map(item => ({ id: item.id, product: { ...item.product, price: item.product.pricePaise / 100 } })) });
 }));
 app.post("/api/wishlist/:productId", requireAuth, asyncRoute(async (req, res) => {
-  const product = await prisma.product.findFirst({ where: { id: req.params.productId, isActive: true } });
+  const product = await prisma.product.findFirst({ where: { id: String(req.params.productId), isActive: true } });
   if (!product) return res.status(404).json({ error: "Product not found" });
   const item = await prisma.wishlistItem.upsert({ where: { userId_productId: { userId: req.userId!, productId: product.id } }, update: {}, create: { userId: req.userId!, productId: product.id } });
   return res.status(201).json({ item });
 }));
 app.delete("/api/wishlist/:productId", requireAuth, asyncRoute(async (req, res) => {
-  await prisma.wishlistItem.deleteMany({ where: { userId: req.userId!, productId: req.params.productId } });
+  await prisma.wishlistItem.deleteMany({ where: { userId: req.userId!, productId: String(req.params.productId) } });
   return res.json({ message: "Removed from wishlist" });
 }));
 
@@ -196,15 +196,17 @@ app.patch("/api/cart/items/:itemId", requireAuth, asyncRoute(async (req, res) =>
   const parsed = z.object({ quantity: z.number().int().min(1).max(10) }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Quantity must be between 1 and 10" });
   const cart = await prisma.cart.findUnique({ where: { userId: req.userId! } });
-  const item = cart ? await prisma.cartItem.findFirst({ where: { id: req.params.itemId, cartId: cart.id }, include: { variant: true } }) : null;
+  const item = cart ? await prisma.cartItem.findFirst({ where: { id: String(req.params.itemId), cartId: cart.id } }) : null;
   if (!item) return res.status(404).json({ error: "Cart item not found" });
-  if (parsed.data.quantity > item.variant.stock) return res.status(409).json({ error: "Not enough stock", available: item.variant.stock });
+  const variant = await prisma.productVariant.findUnique({ where: { id: item.variantId } });
+  if (!variant) return res.status(404).json({ error: "Product size no longer exists" });
+  if (parsed.data.quantity > variant.stock) return res.status(409).json({ error: "Not enough stock", available: variant.stock });
   const updated = await prisma.cartItem.update({ where: { id: item.id }, data: { quantity: parsed.data.quantity } });
   return res.json({ item: updated });
 }));
 app.delete("/api/cart/items/:itemId", requireAuth, asyncRoute(async (req, res) => {
   const cart = await prisma.cart.findUnique({ where: { userId: req.userId! } });
-  const item = cart ? await prisma.cartItem.findFirst({ where: { id: req.params.itemId, cartId: cart.id } }) : null;
+  const item = cart ? await prisma.cartItem.findFirst({ where: { id: String(req.params.itemId), cartId: cart.id } }) : null;
   if (!item) return res.status(404).json({ error: "Cart item not found" });
   await prisma.cartItem.delete({ where: { id: item.id } });
   return res.json({ message: "Item removed from cart" });
@@ -271,7 +273,7 @@ app.get("/api/orders", requireAuth, asyncRoute(async (req, res) => {
   return res.json({ items: orders.map(order => ({ ...order, total: order.totalPaise / 100, currency: "INR" })) });
 }));
 app.get("/api/orders/:id", requireAuth, asyncRoute(async (req, res) => {
-  const order = await prisma.order.findFirst({ where: { id: req.params.id, userId: req.userId! }, include: { items: true } });
+  const order = await prisma.order.findFirst({ where: { id: String(req.params.id), userId: req.userId! }, include: { items: true } });
   if (!order) return res.status(404).json({ error: "Order not found" });
   return res.json({ order: { ...order, total: order.totalPaise / 100, currency: "INR" } });
 }));
@@ -317,20 +319,20 @@ app.patch("/api/admin/products/:id", requireAuth, requireAdmin, asyncRoute(async
   const parsed = z.object({ name: z.string().trim().min(2).max(120).optional(), description: z.string().trim().min(5).max(2000).optional(), price: z.number().positive().max(100000).optional(), imageUrl: z.string().url().nullable().optional(), isActive: z.boolean().optional() }).strict().safeParse(req.body);
   if (!parsed.success || Object.keys(parsed.data ?? {}).length === 0) return res.status(400).json({ error: "Provide valid product fields" });
   const { price, ...rest } = parsed.data;
-  const product = await prisma.product.update({ where: { id: req.params.id }, data: { ...rest, ...(price !== undefined ? { pricePaise: Math.round(price * 100) } : {}) } });
+  const product = await prisma.product.update({ where: { id: String(req.params.id) }, data: { ...rest, ...(price !== undefined ? { pricePaise: Math.round(price * 100) } : {}) } });
   return res.json({ product });
 }));
 app.post("/api/admin/products/:id/variants", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
   const parsed = z.object({ size: z.string().trim().min(1).max(20), stock: z.number().int().min(0).max(10000) }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid size or stock" });
-  const variant = await prisma.productVariant.create({ data: { productId: req.params.id, size: parsed.data.size, stock: parsed.data.stock, sku: req.params.id + "-" + parsed.data.size.toLowerCase() } });
+  const variant = await prisma.productVariant.create({ data: { productId: String(req.params.id), size: parsed.data.size, stock: parsed.data.stock, sku: String(req.params.id) + "-" + parsed.data.size.toLowerCase() } });
   return res.status(201).json({ variant });
 }));
 
 app.patch("/api/admin/variants/:id", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
   const parsed = z.object({ stock: z.number().int().min(0).max(10000), isActive: z.boolean().optional() }).strict().safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid stock update" });
-  const variant = await prisma.productVariant.update({ where: { id: req.params.id }, data: parsed.data });
+  const variant = await prisma.productVariant.update({ where: { id: String(req.params.id) }, data: parsed.data });
   return res.json({ variant });
 }));
 app.get("/api/admin/orders", requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
@@ -340,7 +342,7 @@ app.get("/api/admin/orders", requireAuth, requireAdmin, asyncRoute(async (_req, 
 app.patch("/api/admin/orders/:id/status", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
   const parsed = z.object({ status: z.enum(["PENDING", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "CANCELLED"]) }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid order status" });
-  const order = await prisma.order.update({ where: { id: req.params.id }, data: { status: parsed.data.status } });
+  const order = await prisma.order.update({ where: { id: String(req.params.id) }, data: { status: parsed.data.status } });
   return res.json({ order });
 }));
 app.post("/api/admin/products/:id/charts", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
@@ -350,7 +352,7 @@ app.post("/api/admin/products/:id/charts", requireAuth, requireAdmin, asyncRoute
     rows: z.array(z.object({ size: z.string().trim().min(1), chestCm: z.number().positive().optional(), waistCm: z.number().positive().optional(), hipCm: z.number().positive().optional(), lengthCm: z.number().positive().optional(), shoulderCm: z.number().positive().optional() })).min(2).max(30)
   }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Enter at least two valid size rows and a source note", details: parsed.error.flatten() });
-  const product = await prisma.product.findUnique({ where: { id: req.params.id } });
+  const product = await prisma.product.findUnique({ where: { id: String(req.params.id) } });
   if (!product) return res.status(404).json({ error: "Product not found" });
   const chart = await prisma.sizeChart.create({
     data: {
@@ -363,9 +365,10 @@ app.post("/api/admin/products/:id/charts", requireAuth, requireAdmin, asyncRoute
   return res.status(201).json({ chart, message: "Chart saved as DRAFT. Verify its source before publishing." });
 }));
 app.post("/api/admin/charts/:chartId/verify", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
-  const chart = await prisma.sizeChart.findUnique({ where: { id: req.params.chartId }, include: { rows: true } });
+  const chart = await prisma.sizeChart.findUnique({ where: { id: String(req.params.chartId) } });
   if (!chart) return res.status(404).json({ error: "Chart not found" });
-  if (!chart.sourceNote || chart.rows.length < 2) return res.status(400).json({ error: "Chart needs a source note and at least two size rows" });
+  const rowCount = await prisma.sizeChartRow.count({ where: { chartId: chart.id } });
+  if (!chart.sourceNote || rowCount < 2) return res.status(400).json({ error: "Chart needs a source note and at least two size rows" });
   const verified = await prisma.sizeChart.update({ where: { id: chart.id }, data: { status: "VERIFIED", verifiedAt: new Date() } });
   return res.json({ chart: verified });
 }));
