@@ -1,28 +1,21 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-native";
-type Product = { id:string; name:string; category:string; price:number; description:string };
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:4000";
-export default function ShopScreen() {
- const [items,setItems] = useState<Product[]>([]);
- const [loading,setLoading] = useState(true);
- const [error,setError] = useState("");
- useEffect(() => {
-  fetch(API_URL + "/api/products").then(r => { if(!r.ok) throw new Error(); return r.json(); })
-   .then(data => setItems(data.items ?? [])).catch(() => setError("Can't reach the API. Start the API server and try again.")).finally(() => setLoading(false));
- }, []);
- return <View style={s.page}><Text style={s.brand}>SIZESYNC</Text><Text style={s.title}>The collection</Text><Text style={s.subtitle}>Everyday pieces, a more confident fit.</Text>
-  {loading ? <ActivityIndicator size="large" color="#263326"/> : error ? <Text style={s.error}>{error}</Text> :
-   <FlatList data={items} keyExtractor={x=>x.id} contentContainerStyle={{gap:12,paddingTop:22}} renderItem={({item})=>
-    <View style={s.card}><View style={s.image}><Text style={s.placeholder}>SIZESYNC</Text></View><View style={s.details}><Text style={s.category}>{item.category}</Text><Text style={s.name}>{item.name}</Text><Text style={s.price}>₹{item.price.toLocaleString("en-IN")}</Text><Text style={s.note}>Size guidance pending verified chart.</Text></View></View>
-   }/>}
- </View>;
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Link, router } from "expo-router";
+import { api } from "../lib/api";
+type Product={id:string;name:string;slug:string;category:string;subcategory:string;brand:{name:string};price:number;description:string;variants:{id:string;size:string;stock:number}[];sizeChartStatus:string};
+export default function ShopScreen(){
+ const [items,setItems]=useState<Product[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [category,setCategory]=useState("All");
+ async function load(){try{const d=await api<{items:Product[]}>("/api/products",{},false);setItems(d.items);}catch(e){setError(e instanceof Error?e.message:"Can't reach SizeSync API");}finally{setLoading(false);}}
+ useEffect(()=>{void load();},[]);
+ const visible=category==="All"?items:items.filter(p=>p.category===category);
+ return <ScrollView style={s.page} contentContainerStyle={s.content}><View style={s.top}><Text style={s.brand}>SIZESYNC</Text><View style={s.topLinks}><Link href="/cart" style={s.nav}>Bag</Link><Link href="/profile" style={s.nav}>Account</Link></View></View>
+ <Text style={s.title}>The collection</Text><Text style={s.subtitle}>Everyday pieces, a more confident fit.</Text>
+ <View style={s.filters}>{["All","T-shirts","Jeans"].map(x=><TouchableOpacity key={x} onPress={()=>setCategory(x)} style={[s.filter,category===x&&s.selected]}><Text style={[s.filterText,category===x&&s.selectedText]}>{x}</Text></TouchableOpacity>)}</View>
+ {loading?<ActivityIndicator size="large" color="#263326" style={{marginTop:40}}/>:error?<Text style={s.error}>{error}</Text>:visible.map(item=><TouchableOpacity key={item.id} style={s.card} onPress={()=>router.push({pathname:"/product/[id]",params:{id:item.id}})}>
+  <View style={s.image}><Text style={s.imageBrand}>{item.brand?.name??"SIZESYNC"}</Text><Text style={s.imageCategory}>{item.category.toUpperCase()}</Text></View>
+  <View style={s.details}><Text style={s.category}>{item.category} / {item.subcategory}</Text><Text style={s.name}>{item.name}</Text><Text style={s.price}>₹{item.price.toLocaleString("en-IN")}</Text><Text style={s.stock}>{item.variants?.length?item.variants.length+" sizes available":"Currently unavailable"}</Text><Text style={s.fit}>{item.sizeChartStatus==="verified"?"Verified size chart available":"Size chart pending verification"}</Text></View><Text style={s.arrow}>↗</Text>
+ </TouchableOpacity>)}
+ {!loading&&!visible.length&&<Text style={s.empty}>No products in this category yet.</Text>}
+ <Link href="/" style={s.back}>← Home</Link></ScrollView>;
 }
-const s=StyleSheet.create({
- page:{flex:1,backgroundColor:"#F7F5F0",padding:22,paddingTop:58},brand:{color:"#596B53",fontWeight:"800",fontSize:13,letterSpacing:2},
- title:{color:"#20251F",fontSize:32,fontWeight:"800",marginTop:12},subtitle:{color:"#73796F",fontSize:14,marginTop:6},
- card:{flexDirection:"row",backgroundColor:"#FFFFFF",borderRadius:18,overflow:"hidden",minHeight:150},
- image:{width:118,backgroundColor:"#E5E9E0",alignItems:"center",justifyContent:"center"},placeholder:{color:"#87917F",fontWeight:"800",letterSpacing:2,fontSize:11},
- details:{flex:1,padding:14,justifyContent:"center"},category:{color:"#87917F",fontSize:11,fontWeight:"700",textTransform:"uppercase"},
- name:{color:"#20251F",fontSize:15,fontWeight:"800",marginTop:5},price:{color:"#30372E",fontSize:14,fontWeight:"700",marginTop:7},
- note:{color:"#888E85",fontSize:10,lineHeight:15,marginTop:6},error:{color:"#A33C32",marginTop:24,lineHeight:21}
-});
+const s=StyleSheet.create({page:{flex:1,backgroundColor:"#F7F5F0"},content:{padding:22,paddingTop:55,paddingBottom:60},top:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},topLinks:{flexDirection:"row",gap:18},brand:{color:"#68785F",fontWeight:"900",fontSize:12,letterSpacing:2},nav:{color:"#40543A",fontWeight:"800"},title:{fontSize:32,fontWeight:"800",color:"#20251F",marginTop:19},subtitle:{fontSize:13,color:"#73796F",marginTop:6},filters:{flexDirection:"row",gap:8,marginTop:22,marginBottom:14},filter:{paddingVertical:9,paddingHorizontal:14,backgroundColor:"#E9EAE3",borderRadius:20},selected:{backgroundColor:"#263326"},filterText:{color:"#596057",fontWeight:"700",fontSize:12},selectedText:{color:"#fff"},card:{backgroundColor:"#fff",borderRadius:17,overflow:"hidden",marginTop:12,flexDirection:"row",minHeight:144,alignItems:"center"},image:{width:105,alignSelf:"stretch",backgroundColor:"#E4E9DF",alignItems:"center",justifyContent:"center",padding:8},imageBrand:{fontWeight:"900",fontSize:10,color:"#71806A",letterSpacing:1},imageCategory:{fontSize:9,color:"#8A9384",marginTop:8},details:{flex:1,padding:13},category:{fontSize:9,color:"#87917F",fontWeight:"800",letterSpacing:1},name:{fontSize:14,fontWeight:"800",color:"#20251F",marginTop:5},price:{fontSize:14,fontWeight:"800",color:"#30372E",marginTop:6},stock:{fontSize:10,color:"#73796F",marginTop:5},fit:{fontSize:10,color:"#68785F",marginTop:4},arrow:{color:"#68785F",fontSize:18,padding:12},error:{color:"#A33C32",marginTop:25},empty:{color:"#73796F",marginTop:28},back:{color:"#40543A",fontWeight:"800",marginTop:26}});
