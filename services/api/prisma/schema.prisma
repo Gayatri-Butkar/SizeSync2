@@ -1,0 +1,183 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum ChartStatus {
+  DRAFT
+  VERIFIED
+  REJECTED
+}
+
+enum MeasurementSource {
+  USER_ENTERED
+  PHOTO_ESTIMATED
+  ADMIN_VERIFIED
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PACKED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+model User {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  phone        String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  measurements Measurement[]
+  cart         Cart?
+  orders       Order[]
+}
+
+model Brand {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  products  Product[]
+  charts    SizeChart[]
+  createdAt DateTime  @default(now())
+}
+
+model Product {
+  id          String        @id @default(cuid())
+  name        String
+  slug        String        @unique
+  description String
+  category    String
+  subcategory String
+  gender      String
+  fit         String
+  pricePaise  Int
+  imageUrl    String?
+  isActive    Boolean       @default(true)
+  brandId     String
+  brand       Brand         @relation(fields: [brandId], references: [id])
+  variants    ProductVariant[]
+  sizeCharts  SizeChart[]
+  cartItems   CartItem[]
+  orderItems  OrderItem[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  @@index([category, subcategory, gender, fit])
+}
+
+model ProductVariant {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  size      String
+  sku       String   @unique
+  stock     Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  cartItems CartItem[]
+  orderItems OrderItem[]
+  @@unique([productId, size])
+}
+
+model SizeChart {
+  id          String      @id @default(cuid())
+  name        String
+  chartType   String
+  category    String
+  subcategory String
+  gender      String
+  fit         String
+  status      ChartStatus @default(DRAFT)
+  sourceNote  String?
+  verifiedAt  DateTime?
+  brandId     String
+  brand       Brand       @relation(fields: [brandId], references: [id])
+  productId   String?
+  product     Product?    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  rows        SizeChartRow[]
+  createdAt   DateTime    @default(now())
+  @@index([brandId, category, subcategory, gender, fit, status])
+  @@index([productId, status])
+}
+
+model SizeChartRow {
+  id         String    @id @default(cuid())
+  chartId    String
+  chart      SizeChart @relation(fields: [chartId], references: [id], onDelete: Cascade)
+  size       String
+  chestCm    Float?
+  waistCm    Float?
+  hipCm      Float?
+  lengthCm   Float?
+  shoulderCm Float?
+  @@unique([chartId, size])
+}
+
+model Measurement {
+  id        String            @id @default(cuid())
+  userId    String
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category  String
+  heightCm  Float
+  chestCm   Float?
+  waistCm   Float?
+  hipCm     Float?
+  weightKg  Float?
+  source    MeasurementSource @default(USER_ENTERED)
+  createdAt DateTime          @default(now())
+  @@index([userId, category, createdAt])
+}
+
+model Cart {
+  id        String     @id @default(cuid())
+  userId    String     @unique
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CartItem[]
+  updatedAt DateTime   @updatedAt
+}
+
+model CartItem {
+  id        String         @id @default(cuid())
+  cartId    String
+  cart      Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product        @relation(fields: [productId], references: [id])
+  variantId String
+  variant   ProductVariant @relation(fields: [variantId], references: [id])
+  quantity  Int            @default(1)
+  @@unique([cartId, variantId])
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  userId      String
+  user        User        @relation(fields: [userId], references: [id])
+  status      OrderStatus @default(PENDING)
+  totalPaise  Int
+  paymentRef  String?
+  items       OrderItem[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  @@index([userId, createdAt])
+}
+
+model OrderItem {
+  id             String         @id @default(cuid())
+  orderId        String
+  order          Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId      String
+  product        Product        @relation(fields: [productId], references: [id])
+  variantId      String
+  variant        ProductVariant @relation(fields: [variantId], references: [id])
+  productName    String
+  size           String
+  unitPricePaise Int
+  quantity       Int
+}
