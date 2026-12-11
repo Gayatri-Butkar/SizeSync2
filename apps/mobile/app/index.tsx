@@ -10,7 +10,7 @@ export default function HomeScreen() {
   return (
     <ScrollView style={s.page} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
       <View style={s.topbar}>
-        <View><Text style={s.logo}>size<span>sync</span>.</Text><Text style={s.tagline}>STYLE, IN YOUR SIZE.</Text></View>
+        <View><Text style={s.logo}>size<Text style={s.logoAccent}>sync</Text>.</Text><Text style={s.tagline}>STYLE, IN YOUR SIZE.</Text></View>
         <View style={s.topActions}><Link href="/wishlist" style={s.iconLink}>♡</Link><Link href="/cart" style={s.bag}>BAG ↗</Link></View>
       </View>
 
@@ -46,7 +46,7 @@ export default function HomeScreen() {
 const s=StyleSheet.create({
  page:{flex:1,backgroundColor:"#F5F3ED"},content:{paddingHorizontal:22,paddingTop:26,paddingBottom:34,maxWidth:760,width:"100%",alignSelf:"center"},
  topbar:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",paddingVertical:12,marginBottom:24},
- logo:{fontSize:28,fontWeight:"900",letterSpacing:-1.8,color:"#20251F"},tagline:{fontSize:8,letterSpacing:2.1,fontWeight:"800",color:"#7B8175",marginTop:1},
+ logo:{fontSize:28,fontWeight:"900",letterSpacing:-1.8,color:"#20251F"},logoAccent:{color:"#74846A"},tagline:{fontSize:8,letterSpacing:2.1,fontWeight:"800",color:"#7B8175",marginTop:1},
  topActions:{flexDirection:"row",alignItems:"center",gap:16},iconLink:{fontSize:25,color:"#283329"},bag:{fontSize:10,letterSpacing:1.2,fontWeight:"900",color:"#283329",borderWidth:1,borderColor:"#C8CBBF",paddingVertical:10,paddingHorizontal:13,borderRadius:3},
  hero:{backgroundColor:"#DDE4D7",minHeight:420,padding:25,justifyContent:"center",overflow:"hidden",position:"relative"},
  heroTop:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},kicker:{fontSize:9,letterSpacing:2,fontWeight:"900",color:"#596A53"},edition:{fontSize:8,letterSpacing:1,color:"#71806A",fontWeight:"800"},
