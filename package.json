@@ -9,6 +9,9 @@
   "scripts": {
     "dev:api": "npm run dev --workspace @sizesync/api",
     "dev:mobile": "npm run start --workspace @sizesync/mobile",
-    "check:api": "npm run check --workspace @sizesync/api"
+    "check:api": "npm run check --workspace @sizesync/api",
+    "db:generate": "npm run db:generate --workspace @sizesync/api",
+    "db:migrate": "npm run db:migrate --workspace @sizesync/api",
+    "db:seed": "npm run db:seed --workspace @sizesync/api"
   }
 }
