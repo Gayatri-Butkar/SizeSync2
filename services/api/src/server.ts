@@ -342,7 +342,20 @@ app.get("/api/admin/orders", requireAuth, requireAdmin, asyncRoute(async (_req, 
 app.patch("/api/admin/orders/:id/status", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
   const parsed = z.object({ status: z.enum(["PENDING", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "CANCELLED"]) }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid order status" });
-  const order = await prisma.order.update({ where: { id: String(req.params.id) }, data: { status: parsed.data.status } });
+  const existing = await prisma.order.findUnique({ where: { id: String(req.params.id) }, include: { items: true } });
+  if (!existing) return res.status(404).json({ error: "Order not found" });
+  if (existing.status === "CANCELLED" && parsed.data.status !== "CANCELLED") {
+    return res.status(409).json({ error: "A cancelled order cannot be reopened" });
+  }
+  const order = await prisma.$transaction(async tx => {
+    const updated = await tx.order.update({ where: { id: existing.id }, data: { status: parsed.data.status } });
+    if (parsed.data.status === "CANCELLED" && existing.status !== "CANCELLED") {
+      for (const item of existing.items) {
+        await tx.productVariant.update({ where: { id: item.variantId }, data: { stock: { increment: item.quantity } } });
+      }
+    }
+    return updated;
+  });
   return res.json({ order });
 }));
 app.post("/api/admin/products/:id/charts", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
