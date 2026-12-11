@@ -114,8 +114,9 @@ app.get("/api/measurements", requireAuth, asyncRoute(async (req, res) => {
 // Catalogue and product details
 app.get("/api/products", asyncRoute(async (req, res) => {
   const category = typeof req.query.category === "string" ? req.query.category : undefined;
+  const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
   const items = await prisma.product.findMany({
-    where: { isActive: true, ...(category ? { category } : {}) },
+    where: { isActive: true, ...(category ? { category } : {}), ...(search ? { OR: [{ name: { contains: search } }, { description: { contains: search } }, { subcategory: { contains: search } }] } : {}) },
     include: {
       brand: { select: { name: true } },
       variants: { where: { isActive: true, stock: { gt: 0 } }, select: { id: true, size: true, stock: true } },
@@ -141,6 +142,22 @@ app.get("/api/products/:id", asyncRoute(async (req, res) => {
   if (!product) return res.status(404).json({ error: "Product not found" });
   const { pricePaise, ...rest } = product;
   return res.json({ ...rest, price: pricePaise / 100, currency: "INR" });
+}));
+
+
+app.get("/api/wishlist", requireAuth, asyncRoute(async (req, res) => {
+  const items = await prisma.wishlistItem.findMany({ where: { userId: req.userId! }, include: { product: { include: { brand: { select: { name: true } }, variants: { where: { isActive: true, stock: { gt: 0 } }, select: { id: true, size: true, stock: true } } } } }, orderBy: { createdAt: "desc" } });
+  return res.json({ items: items.map(item => ({ id: item.id, product: { ...item.product, price: item.product.pricePaise / 100 } })) });
+}));
+app.post("/api/wishlist/:productId", requireAuth, asyncRoute(async (req, res) => {
+  const product = await prisma.product.findFirst({ where: { id: req.params.productId, isActive: true } });
+  if (!product) return res.status(404).json({ error: "Product not found" });
+  const item = await prisma.wishlistItem.upsert({ where: { userId_productId: { userId: req.userId!, productId: product.id } }, update: {}, create: { userId: req.userId!, productId: product.id } });
+  return res.status(201).json({ item });
+}));
+app.delete("/api/wishlist/:productId", requireAuth, asyncRoute(async (req, res) => {
+  await prisma.wishlistItem.deleteMany({ where: { userId: req.userId!, productId: req.params.productId } });
+  return res.json({ message: "Removed from wishlist" });
 }));
 
 // 4. Shopping cart
