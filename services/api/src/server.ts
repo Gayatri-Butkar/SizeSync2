@@ -326,6 +326,23 @@ app.post("/api/admin/products/:id/variants", requireAuth, requireAdmin, asyncRou
   const variant = await prisma.productVariant.create({ data: { productId: req.params.id, size: parsed.data.size, stock: parsed.data.stock, sku: req.params.id + "-" + parsed.data.size.toLowerCase() } });
   return res.status(201).json({ variant });
 }));
+
+app.patch("/api/admin/variants/:id", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+  const parsed = z.object({ stock: z.number().int().min(0).max(10000), isActive: z.boolean().optional() }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid stock update" });
+  const variant = await prisma.productVariant.update({ where: { id: req.params.id }, data: parsed.data });
+  return res.json({ variant });
+}));
+app.get("/api/admin/orders", requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
+  const orders = await prisma.order.findMany({ include: { user: { select: { name: true, email: true, phone: true } }, items: true }, orderBy: { createdAt: "desc" } });
+  return res.json({ items: orders.map(order => ({ ...order, total: order.totalPaise / 100, currency: "INR" })) });
+}));
+app.patch("/api/admin/orders/:id/status", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+  const parsed = z.object({ status: z.enum(["PENDING", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "CANCELLED"]) }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid order status" });
+  const order = await prisma.order.update({ where: { id: req.params.id }, data: { status: parsed.data.status } });
+  return res.json({ order });
+}));
 app.post("/api/admin/products/:id/charts", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
   const parsed = z.object({
     name: z.string().trim().min(2).max(120), chartType: z.enum(["BODY", "GARMENT"]),
