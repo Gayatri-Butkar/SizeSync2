@@ -1,16 +1,17 @@
 import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
 
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:4000";
 const TOKEN_KEY = "sizesync_access_token";
 
 export async function getToken() {
-  try { return await SecureStore.getItemAsync(TOKEN_KEY); } catch { return null; }
+  try { return Platform.OS === "web" ? localStorage.getItem(TOKEN_KEY) : await SecureStore.getItemAsync(TOKEN_KEY); } catch { return null; }
 }
 export async function saveToken(token: string) {
-  await SecureStore.setItemAsync(TOKEN_KEY, token);
+  if (Platform.OS === "web") localStorage.setItem(TOKEN_KEY, token); else await SecureStore.setItemAsync(TOKEN_KEY, token);
 }
 export async function clearToken() {
-  try { await SecureStore.deleteItemAsync(TOKEN_KEY); } catch {}
+  try { if (Platform.OS === "web") localStorage.removeItem(TOKEN_KEY); else await SecureStore.deleteItemAsync(TOKEN_KEY); } catch {}
 }
 export async function api<T = any>(path: string, options: RequestInit = {}, authenticated = true): Promise<T> {
   const token = authenticated ? await getToken() : null;
