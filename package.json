@@ -1,0 +1,14 @@
+{
+  "name": "sizesync",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/mobile",
+    "services/api"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace @sizesync/api",
+    "dev:mobile": "npm run start --workspace @sizesync/mobile",
+    "check:api": "npm run check --workspace @sizesync/api"
+  }
+}
