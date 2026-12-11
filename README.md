@@ -33,7 +33,7 @@ Use Node.js 20 LTS or newer. From the repository root:
 
 ```cmd
 npm install
-copy .env.example .env
+if not exist .env copy .env.example .env
 ```
 
 Set a unique random `JWT_SECRET` in `.env`, then run:
