@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { Link, router } from "expo-router";
-import { api, saveToken } from "./lib/api";
+import { api, saveToken } from "../lib/api";
 
 export default function LoginScreen() {
  const [email,setEmail]=useState(""); const [password,setPassword]=useState(""); const [busy,setBusy]=useState(false); const [error,setError]=useState("");
