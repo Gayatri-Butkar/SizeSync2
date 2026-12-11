@@ -33,6 +33,7 @@ model User {
   name         String
   email        String        @unique
   passwordHash String
+  role         String        @default("CUSTOMER")
   phone        String?
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
@@ -162,6 +163,7 @@ model Order {
   status      OrderStatus @default(PENDING)
   totalPaise  Int
   paymentRef  String?
+  shippingAddress String
   items       OrderItem[]
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
