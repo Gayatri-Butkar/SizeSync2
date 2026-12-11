@@ -40,6 +40,7 @@ model User {
   measurements Measurement[]
   cart         Cart?
   orders       Order[]
+  wishlistItems WishlistItem[]
 }
 
 model Brand {
@@ -68,6 +69,7 @@ model Product {
   sizeCharts  SizeChart[]
   cartItems   CartItem[]
   orderItems  OrderItem[]
+  wishlistItems WishlistItem[]
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
   @@index([category, subcategory, gender, fit])
@@ -182,4 +184,14 @@ model OrderItem {
   size           String
   unitPricePaise Int
   quantity       Int
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@unique([userId, productId])
 }
