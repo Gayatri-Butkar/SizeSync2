@@ -32,3 +32,24 @@ For a physical phone, set EXPO_PUBLIC_API_URL to your computer LAN IP, not local
 4. Verified size-chart library and recommendation engine.
 5. Camera-assisted garment measurement and calibration.
 6. Admin workflows, automated tests and deployment.
+
+
+## Database (current milestone)
+- Local development uses SQLite through Prisma so the app can run without installing a database server.
+- The Prisma schema is in `services/api/prisma/schema.prisma`.
+- Core tables: User, Brand, Product, ProductVariant, SizeChart, SizeChartRow, Measurement, Cart, CartItem, Order and OrderItem.
+- Money is stored as integer paise to avoid floating-point currency errors.
+- Product size charts are separate records. Only VERIFIED charts are exposed as verified sizing data.
+- Initial demo catalogue is inserted by `services/api/prisma/seed.ts`.
+
+From the repository root:
+```cmd
+copy .env.example .env
+npm install
+npm run db:generate
+npm run db:migrate -- --name init
+npm run db:seed
+npm run dev:api
+```
+
+The SQLite database is local development data and should not be committed. Production deployment will use a managed database and secure environment variables.
