@@ -10,7 +10,8 @@
     "check": "tsc --noEmit -p tsconfig.json",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "db:seed": "tsx prisma/seed.ts"
+    "db:seed": "tsx prisma/seed.ts",
+    "admin:promote": "tsx prisma/promote-admin.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",
