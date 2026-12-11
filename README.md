@@ -40,7 +40,7 @@ Set a unique random `JWT_SECRET` in `.env`, then run:
 
 ```cmd
 npm run db:generate
-npm run db:migrate --workspace @sizesync/api -- --name init
+npm run db:push
 npm run db:seed
 npm run dev:api
 ```
