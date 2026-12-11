@@ -259,6 +259,113 @@ app.get("/api/orders/:id", requireAuth, asyncRoute(async (req, res) => {
   return res.json({ order: { ...order, total: order.totalPaise / 100, currency: "INR" } });
 }));
 
+
+function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction) {
+  void prisma.user.findUnique({ where: { id: req.userId! }, select: { role: true } })
+    .then(user => {
+      if (!user || user.role !== "ADMIN") return res.status(403).json({ error: "Admin access required" });
+      return next();
+    }).catch(next);
+}
+
+// Admin product and verified-chart management. Admin role must be assigned privately in the database.
+app.get("/api/admin/products", requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
+  const items = await prisma.product.findMany({ include: { brand: true, variants: true, sizeCharts: { include: { rows: true } } }, orderBy: { createdAt: "desc" } });
+  return res.json({ items });
+}));
+app.post("/api/admin/products", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+  const parsed = z.object({
+    name: z.string().trim().min(2).max(120), slug: z.string().trim().regex(/^[a-z0-9-]+$/),
+    description: z.string().trim().min(5).max(2000), category: z.enum(["T-shirts", "Jeans"]),
+    subcategory: z.string().trim().min(2).max(80), gender: z.enum(["Women", "Men", "Unisex"]),
+    fit: z.string().trim().min(2).max(80), price: z.number().positive().max(100000),
+    brand: z.string().trim().min(2).max(80), imageUrl: z.string().url().optional(),
+    variants: z.array(z.object({ size: z.string().trim().min(1).max(20), stock: z.number().int().min(0).max(10000) })).min(1).max(30)
+  }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid product details", details: parsed.error.flatten() });
+  const d = parsed.data;
+  const brand = await prisma.brand.upsert({ where: { name: d.brand }, update: {}, create: { name: d.brand } });
+  const product = await prisma.product.create({
+    data: {
+      name: d.name, slug: d.slug, description: d.description, category: d.category,
+      subcategory: d.subcategory, gender: d.gender, fit: d.fit, pricePaise: Math.round(d.price * 100),
+      imageUrl: d.imageUrl, brandId: brand.id,
+      variants: { create: d.variants.map(v => ({ size: v.size, stock: v.stock, sku: d.slug + "-" + v.size.toLowerCase().replace(/[^a-z0-9]+/g, "-") })) }
+    },
+    include: { brand: true, variants: true }
+  });
+  return res.status(201).json({ product });
+}));
+app.patch("/api/admin/products/:id", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+  const parsed = z.object({ name: z.string().trim().min(2).max(120).optional(), description: z.string().trim().min(5).max(2000).optional(), price: z.number().positive().max(100000).optional(), imageUrl: z.string().url().nullable().optional(), isActive: z.boolean().optional() }).strict().safeParse(req.body);
+  if (!parsed.success || Object.keys(parsed.data ?? {}).length === 0) return res.status(400).json({ error: "Provide valid product fields" });
+  const { price, ...rest } = parsed.data;
+  const product = await prisma.product.update({ where: { id: req.params.id }, data: { ...rest, ...(price !== undefined ? { pricePaise: Math.round(price * 100) } : {}) } });
+  return res.json({ product });
+}));
+app.post("/api/admin/products/:id/variants", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+  const parsed = z.object({ size: z.string().trim().min(1).max(20), stock: z.number().int().min(0).max(10000) }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid size or stock" });
+  const variant = await prisma.productVariant.create({ data: { productId: req.params.id, size: parsed.data.size, stock: parsed.data.stock, sku: req.params.id + "-" + parsed.data.size.toLowerCase() } });
+  return res.status(201).json({ variant });
+}));
+app.post("/api/admin/products/:id/charts", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+  const parsed = z.object({
+    name: z.string().trim().min(2).max(120), chartType: z.enum(["BODY", "GARMENT"]),
+    sourceNote: z.string().trim().min(5).max(500),
+    rows: z.array(z.object({ size: z.string().trim().min(1), chestCm: z.number().positive().optional(), waistCm: z.number().positive().optional(), hipCm: z.number().positive().optional(), lengthCm: z.number().positive().optional(), shoulderCm: z.number().positive().optional() })).min(2).max(30)
+  }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Enter at least two valid size rows and a source note", details: parsed.error.flatten() });
+  const product = await prisma.product.findUnique({ where: { id: req.params.id } });
+  if (!product) return res.status(404).json({ error: "Product not found" });
+  const chart = await prisma.sizeChart.create({
+    data: {
+      name: parsed.data.name, chartType: parsed.data.chartType, sourceNote: parsed.data.sourceNote,
+      category: product.category, subcategory: product.subcategory, gender: product.gender,
+      fit: product.fit, brandId: product.brandId, productId: product.id,
+      rows: { create: parsed.data.rows }
+    }, include: { rows: true }
+  });
+  return res.status(201).json({ chart, message: "Chart saved as DRAFT. Verify its source before publishing." });
+}));
+app.post("/api/admin/charts/:chartId/verify", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+  const chart = await prisma.sizeChart.findUnique({ where: { id: req.params.chartId }, include: { rows: true } });
+  if (!chart) return res.status(404).json({ error: "Chart not found" });
+  if (!chart.sourceNote || chart.rows.length < 2) return res.status(400).json({ error: "Chart needs a source note and at least two size rows" });
+  const verified = await prisma.sizeChart.update({ where: { id: chart.id }, data: { status: "VERIFIED", verifiedAt: new Date() } });
+  return res.json({ chart: verified });
+}));
+
+// Recommendation is limited to exact-match VERIFIED BODY charts.
+app.post("/api/sizing/recommend", requireAuth, asyncRoute(async (req, res) => {
+  const parsed = z.object({ productId: z.string().min(1), measurementId: z.string().min(1) }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Product and saved measurement are required" });
+  const [product, measurement] = await Promise.all([
+    prisma.product.findUnique({ where: { id: parsed.data.productId } }),
+    prisma.measurement.findFirst({ where: { id: parsed.data.measurementId, userId: req.userId! } })
+  ]);
+  if (!product || !measurement) return res.status(404).json({ error: "Product or measurement not found" });
+  if (measurement.category !== product.category) return res.status(400).json({ error: "Measurement category does not match this product" });
+  const charts = await prisma.sizeChart.findMany({
+    where: {
+      status: "VERIFIED", chartType: "BODY", category: product.category,
+      subcategory: product.subcategory, gender: product.gender, fit: product.fit,
+      OR: [{ productId: product.id }, { productId: null, brandId: product.brandId }]
+    },
+    include: { rows: true },
+    orderBy: { productId: "desc" }
+  });
+  const chart = charts.find(item => item.productId === product.id) ?? charts.find(item => item.productId === null);
+  if (!chart) return res.status(422).json({ recommendation: null, reason: "No verified compatible body-measurement chart exists for this exact product and fit." });
+  const target = product.category === "T-shirts" ? measurement.chestCm : measurement.waistCm;
+  if (target == null) return res.status(422).json({ recommendation: null, reason: product.category === "T-shirts" ? "Save your chest measurement first." : "Save your waist measurement first." });
+  const key = product.category === "T-shirts" ? "chestCm" : "waistCm";
+  const candidates = chart.rows.filter(row => row[key] != null && row[key]! >= target).sort((a,b) => a[key]! - b[key]!);
+  if (!candidates.length) return res.status(422).json({ recommendation: null, reason: "Your measurement is outside the available verified chart range." });
+  const row = candidates[0];
+  return res.json({ recommendation: { size: row.size, chartId: chart.id, chartName: chart.name }, basis: { measurement: target, measurementType: key, unit: "cm" }, explanation: "Selected the smallest verified body-chart size that is not below the supplied measurement. Check the brand's fit guidance before ordering." });
+}));
+
 app.use((_req, res) => res.status(404).json({ error: "Route not found" }));
 app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
   console.error(error);
