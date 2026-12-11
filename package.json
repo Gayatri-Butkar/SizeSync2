@@ -12,6 +12,8 @@
     "check:api": "npm run check --workspace @sizesync/api",
     "db:generate": "npm run db:generate --workspace @sizesync/api",
     "db:migrate": "npm run db:migrate --workspace @sizesync/api",
-    "db:seed": "npm run db:seed --workspace @sizesync/api"
+    "db:seed": "npm run db:seed --workspace @sizesync/api",
+    "check:mobile": "npm run typecheck --workspace @sizesync/mobile",
+    "check": "npm run check:api && npm run check:mobile"
   }
 }
