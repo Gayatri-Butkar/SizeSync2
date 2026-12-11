@@ -13,7 +13,7 @@ const port = Number(process.env.PORT ?? 4000);
 const JWT_SECRET = process.env.JWT_SECRET ?? "local-development-secret-change-before-deploy";
 type AuthedRequest = Request & { userId?: string };
 const asyncRoute = (fn: (req: AuthedRequest, res: Response, next: NextFunction) => Promise<unknown>) =>
-  (req: Request, res: Response, next: NextFunction) => Promise.resolve(fn(req as AuthedRequest, res, next)).catch(next);
+  (req: Request, res: Response, next: NextFunction): void => { void Promise.resolve(fn(req as AuthedRequest, res, next)).catch(next); };
 
 app.use(helmet());
 app.use(cors());
@@ -71,7 +71,7 @@ app.post("/api/auth/login", asyncRoute(async (req, res) => {
 }));
 app.post("/api/auth/logout", requireAuth, (_req, res) => res.json({ message: "Logged out. Discard the bearer token on the device." }));
 app.get("/api/auth/me", requireAuth, asyncRoute(async (req, res) => {
-  const user = await prisma.user.findUnique({ where: { id: req.userId }, select: { id: true, name: true, email: true, phone: true, role: true, createdAt: true } });
+  const user = await prisma.user.findUnique({ where: { id: req.userId! }, select: { id: true, name: true, email: true, phone: true, role: true, createdAt: true } });
   if (!user) return res.status(404).json({ error: "Account not found" });
   return res.json({ user });
 }));
@@ -107,7 +107,7 @@ app.post("/api/measurements", requireAuth, asyncRoute(async (req, res) => {
   return res.status(201).json({ measurement, note: "Stored as user-entered body measurements. They do not establish a product size without a compatible verified chart." });
 }));
 app.get("/api/measurements", requireAuth, asyncRoute(async (req, res) => {
-  const items = await prisma.measurement.findMany({ where: { userId: req.userId }, orderBy: { createdAt: "desc" } });
+  const items = await prisma.measurement.findMany({ where: { userId: req.userId! }, orderBy: { createdAt: "desc" } });
   return res.json({ items });
 }));
 
