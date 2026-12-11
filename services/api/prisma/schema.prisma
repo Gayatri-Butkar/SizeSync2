@@ -163,7 +163,7 @@ model Order {
   status      OrderStatus @default(PENDING)
   totalPaise  Int
   paymentRef  String?
-  shippingAddress String
+  shippingAddress String      @default("")
   items       OrderItem[]
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
