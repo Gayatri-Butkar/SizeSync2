@@ -1,26 +1,62 @@
 # SizeSync
 
-A clean rebuild of SizeSync: a clothing commerce app focused on size confidence.
+SizeSync is a mobile-first clothing commerce app focused on helping customers shop with better size confidence.
 
-## Planned architecture
+## Repository structure
 
-- `apps/mobile` — Expo React Native customer application
-- `services/api` — Node.js and Express API
-- `docs` — architecture, setup, and project documentation
+- `apps/mobile` — Expo Router / React Native customer and admin application.
+- `services/api` — TypeScript, Express and Prisma REST API.
+- `services/api/prisma` — SQLite schema, seed data and local admin tooling.
+- `docs` — architecture and local test instructions.
 
-## Core capabilities
+## Implemented flows
 
-- Customer authentication and profiles
-- Clothing catalogue, search, product details, cart, checkout, and order tracking
-- Body-measurement-based size recommendations
-- Camera-assisted garment measurement with calibration guidance
-- Admin management for products, inventory, brands, size charts, and orders
+- Registration, login, token-based sessions and customer profile.
+- Product catalogue, category filters, search, product detail and wishlist.
+- Saved body measurements for T-shirts and jeans.
+- Cart with size variants, stock checks and quantity management.
+- Checkout creates a pending order; customer order history.
+- Admin product and variant management, manually entered size charts, chart verification and order fulfilment.
+- Camera Fit Lab: capture a flat-lay garment photo, calibrate against a known physical reference and estimate one garment dimension using manually selected points.
 
-## Sizing principles
+## Sizing safety
 
-- Keep body measurements separate from garment measurements.
-- Prefer verified product-specific size charts.
-- Do not reuse charts across unrelated categories, subcategories, or fits.
-- Clearly distinguish measured, estimated, and unavailable values.
+- Body measurements and garment measurements are stored separately.
+- Recommendations use only verified BODY charts compatible with the exact category, subcategory, gender and fit.
+- Product-specific verified charts take priority over brand-level charts.
+- The system refuses to guess when no compatible verified chart or required measurement exists.
+- Camera Fit Lab does not claim to infer physical scale from camera distance alone. Its flat-lay estimate is not a body measurement and is not used as a size recommendation.
 
-Payment integration will remain in sandbox mode until valid provider credentials and production requirements are in place.
+## Quick start
+
+Use Node.js 20 LTS or newer. From the repository root:
+
+```cmd
+npm install
+copy .env.example .env
+```
+
+Set a unique random `JWT_SECRET` in `.env`, then run:
+
+```cmd
+npm run db:generate
+npm run db:migrate --workspace @sizesync/api -- --name init
+npm run db:seed
+npm run dev:api
+```
+
+In a second terminal:
+
+```cmd
+npm run dev:mobile -- --web --clear
+```
+
+See [Local setup and end-to-end test guide](docs/LOCAL_TESTING.md) and [Architecture notes](docs/ARCHITECTURE.md).
+
+## Current limitations
+
+- No live payment gateway is connected. Checkout is explicitly unpaid until a payment provider and verified webhook flow are implemented.
+- Product images are entered as image URLs; managed image uploads are not yet configured.
+- Camera measurement is a calibrated flat-lay dimension helper, not automated body scanning.
+- Email verification, password reset, token revocation/refresh rotation, rate limiting, production hosting and privacy retention controls remain deployment work.
+- Demo seed products are placeholders. Add real products and source-verified size charts in Admin Studio before using recommendations with customers.
