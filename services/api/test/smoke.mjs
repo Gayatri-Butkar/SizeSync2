@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import assert from "node:assert/strict";
+import { PrismaClient } from "@prisma/client";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -93,11 +94,64 @@ try {
   result = await call("/api/admin/products", {}, token);
   assert.equal(result.response.status, 403, "Customer must not access admin endpoints");
 
+  const prisma = new PrismaClient();
+  await prisma.user.update({ where: { email }, data: { role: "ADMIN" } });
+  await prisma.$disconnect();
+
   result = await call("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
   assert.equal(result.response.status, 200);
-  assert.ok(result.data.token);
+  const adminToken = result.data.token;
+  assert.ok(adminToken);
 
-  console.log("SizeSync API smoke tests passed: auth, profile, catalogue, measurements, no-guess sizing, wishlist, cart, checkout, orders and admin access control.");
+  result = await call("/api/admin/products", {}, adminToken);
+  assert.equal(result.response.status, 200);
+
+  result = await call("/api/admin/products", { method: "POST", body: JSON.stringify({
+    name: "Smoke Test Tee", slug: "smoke-test-tee-" + Date.now(),
+    description: "Integration test product", category: "T-shirts", subcategory: "Crew Neck",
+    gender: "Unisex", fit: "Regular", price: 999, brand: "SizeSync Test",
+    variants: [{ size: "S", stock: 5 }, { size: "M", stock: 5 }]
+  }) }, adminToken);
+  assert.equal(result.response.status, 201, JSON.stringify(result.data));
+  const adminProduct = result.data.product;
+  const medium = adminProduct.variants.find(item => item.size === "M");
+  assert.ok(medium);
+
+  result = await call("/api/admin/products/" + adminProduct.id + "/charts", { method: "POST", body: JSON.stringify({
+    name: "Smoke BODY chart", chartType: "BODY", sourceNote: "Verified test fixture source",
+    rows: [{ size: "S", chestCm: 88 }, { size: "M", chestCm: 96 }, { size: "L", chestCm: 104 }]
+  }) }, adminToken);
+  assert.equal(result.response.status, 201, JSON.stringify(result.data));
+  const chartId = result.data.chart.id;
+  result = await call("/api/admin/charts/" + chartId + "/verify", { method: "POST" }, adminToken);
+  assert.equal(result.response.status, 200);
+
+  result = await call("/api/measurements", { method: "POST", body: JSON.stringify({ category: "T-shirts", heightCm: 165, chestCm: 92 }) }, adminToken);
+  assert.equal(result.response.status, 201);
+  result = await call("/api/sizing/recommend", { method: "POST", body: JSON.stringify({ productId: adminProduct.id, measurementId: result.data.measurement.id }) }, adminToken);
+  assert.equal(result.response.status, 200, JSON.stringify(result.data));
+  assert.equal(result.data.recommendation.size, "M");
+
+  result = await call("/api/cart/items", { method: "POST", body: JSON.stringify({ variantId: medium.id, quantity: 1 }) }, adminToken);
+  assert.equal(result.response.status, 201);
+  result = await call("/api/checkout", { method: "POST", body: JSON.stringify({ shippingAddress: "Flat 2, Test Building, Mumbai 400001" }) }, adminToken);
+  assert.equal(result.response.status, 201, JSON.stringify(result.data));
+  const orderId = result.data.order.id;
+
+  result = await call("/api/admin/orders/" + orderId + "/status", { method: "PATCH", body: JSON.stringify({ status: "CANCELLED" }) }, adminToken);
+  assert.equal(result.response.status, 200);
+  result = await call("/api/admin/products", {}, adminToken);
+  const reloaded = result.data.items.find(item => item.id === adminProduct.id);
+  assert.equal(reloaded.variants.find(item => item.id === medium.id).stock, 5, "Cancelling an order must restore reserved stock");
+
+  result = await call("/api/admin/variants/" + medium.id, { method: "PATCH", body: JSON.stringify({ stock: 7 }) }, adminToken);
+  assert.equal(result.response.status, 200);
+  assert.equal(result.data.variant.stock, 7);
+
+  result = await call("/api/auth/logout", { method: "POST" }, adminToken);
+  assert.equal(result.response.status, 200);
+
+  console.log("SizeSync API smoke tests passed: auth, profile, catalogue, measurements, verified sizing, wishlist, cart, checkout, orders, admin product/chart/inventory and cancellation stock restoration.");
 } catch (error) {
   console.error("SizeSync API smoke test failed:", error);
   process.exitCode = 1;
