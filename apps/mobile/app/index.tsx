@@ -11,7 +11,7 @@ export default function HomeScreen() {
     <ScrollView style={s.page} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
       <View style={s.topbar}>
         <View><Text style={s.logo}>size<Text style={s.logoAccent}>sync</Text>.</Text><Text style={s.tagline}>STYLE, IN YOUR SIZE.</Text></View>
-        <View style={s.topActions}><Link href="/wishlist" style={s.iconLink}>♡</Link><Link href="/cart" style={s.bag}>BAG ↗</Link></View>
+        <View style={s.topActions}><Link href="/wishlist" asChild><TouchableOpacity style={s.iconLink}><Text>♡</Text></TouchableOpacity></Link><Link href="/cart" asChild><TouchableOpacity style={s.bag}><Text style={s.bagText}>BAG ↗</Text></TouchableOpacity></Link></View>
       </View>
 
       <View style={s.hero}>
@@ -23,7 +23,7 @@ export default function HomeScreen() {
         <View style={s.orbit}><Text style={s.orbitText}>FIT{ "\n" }FIRST</Text></View>
       </View>
 
-      <View style={s.sectionHead}><View><Text style={s.overline}>CURATED FOR YOU</Text><Text style={s.sectionTitle}>The collection</Text></View><Link href="/shop" style={s.viewAll}>VIEW ALL ↗</Link></View>
+      <View style={s.sectionHead}><View><Text style={s.overline}>CURATED FOR YOU</Text><Text style={s.sectionTitle}>The collection</Text></View><Link href="/shop" asChild><TouchableOpacity><Text style={s.viewAll}>VIEW ALL ↗</Text></TouchableOpacity></Link></View>
       <View style={s.categoryList}>{categories.map(c=><Link href="/shop" asChild key={c.name}><TouchableOpacity style={[s.category,{backgroundColor:c.tone}]}><View><Text style={s.categoryNumber}>{c.number} / CATEGORY</Text><Text style={s.categoryName}>{c.name}</Text><Text style={s.categoryTag}>{c.tag}</Text></View><Text style={s.categoryArrow}>↗</Text></TouchableOpacity></Link>)}</View>
 
       <View style={s.fitCard}>
@@ -31,12 +31,12 @@ export default function HomeScreen() {
         <Text style={s.overlineLight}>THE SIZESYNC DIFFERENCE</Text>
         <Text style={s.fitTitle}>Your measurements.{ "\n" }Your perfect fit.</Text>
         <Text style={s.fitCopy}>Save your measurements and get recommendations only when a verified size chart is available. No guesswork.</Text>
-        <Link href="/measurements" style={s.fitLink}>BUILD YOUR FIT PROFILE →</Link>
+        <Link href="/measurements" asChild><TouchableOpacity><Text style={s.fitLink}>BUILD YOUR FIT PROFILE →</Text></TouchableOpacity></Link>
       </View>
 
       <View style={s.footer}>
         <Text style={s.footerLogo}>size sync.</Text><Text style={s.footerCopy}>A little more confidence in every size.</Text>
-        <View style={s.footerLinks}><Link href="/shop" style={s.footerLink}>Shop</Link><Link href="/profile" style={s.footerLink}>Account</Link><Link href="/orders" style={s.footerLink}>Orders</Link><Link href="/camera" style={s.footerLink}>Fit lab</Link></View>
+        <View style={s.footerLinks}><Link href="/shop" asChild><TouchableOpacity><Text style={s.footerLink}>Shop</Text></TouchableOpacity></Link><Link href="/profile" asChild><TouchableOpacity><Text style={s.footerLink}>Account</Text></TouchableOpacity></Link><Link href="/orders" asChild><TouchableOpacity><Text style={s.footerLink}>Orders</Text></TouchableOpacity></Link><Link href="/camera" asChild><TouchableOpacity><Text style={s.footerLink}>Fit lab</Text></TouchableOpacity></Link></View>
         <Text style={s.copyright}>© SIZESYNC 2026 · MADE TO FIT YOU</Text>
       </View>
     </ScrollView>
@@ -47,7 +47,7 @@ const s=StyleSheet.create({
  page:{flex:1,backgroundColor:"#F5F3ED"},content:{paddingHorizontal:22,paddingTop:26,paddingBottom:34,maxWidth:760,width:"100%",alignSelf:"center"},
  topbar:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",paddingVertical:12,marginBottom:24},
  logo:{fontSize:28,fontWeight:"900",letterSpacing:-1.8,color:"#20251F"},logoAccent:{color:"#74846A"},tagline:{fontSize:8,letterSpacing:2.1,fontWeight:"800",color:"#7B8175",marginTop:1},
- topActions:{flexDirection:"row",alignItems:"center",gap:16},iconLink:{fontSize:25,color:"#283329"},bag:{fontSize:10,letterSpacing:1.2,fontWeight:"900",color:"#283329",borderWidth:1,borderColor:"#C8CBBF",paddingVertical:10,paddingHorizontal:13,borderRadius:3},
+ topActions:{flexDirection:"row",alignItems:"center",gap:16},iconLink:{fontSize:25,color:"#283329"},bag:{borderWidth:1,borderColor:"#C8CBBF",paddingVertical:10,paddingHorizontal:13,borderRadius:3},bagText:{fontSize:10,letterSpacing:1.2,fontWeight:"900",color:"#283329"},
  hero:{backgroundColor:"#DDE4D7",minHeight:420,padding:25,justifyContent:"center",overflow:"hidden",position:"relative"},
  heroTop:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},kicker:{fontSize:9,letterSpacing:2,fontWeight:"900",color:"#596A53"},edition:{fontSize:8,letterSpacing:1,color:"#71806A",fontWeight:"800"},
  heroTitle:{fontSize:58,lineHeight:59,fontWeight:"900",letterSpacing:-3.5,color:"#222B22",marginTop:50},italic:{fontStyle:"italic",fontWeight:"500",color:"#66785D"},
