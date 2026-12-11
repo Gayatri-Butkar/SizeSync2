@@ -3,7 +3,8 @@ import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 
 import { Link } from "expo-router";
 import { api } from "../lib/api";
 type Product={id:string;name:string;slug:string;category:string;sizeCharts:{id:string;name:string;status:string}[]};
-type Row={size:string;chestCm:string;waistCm:string;hipCm:string};\ntype AdminOrder={id:string;status:string;total:number;user:{name:string;email:string};items:{productName:string;size:string;quantity:number}[]};
+type Row={size:string;chestCm:string;waistCm:string;hipCm:string};
+type AdminOrder={id:string;status:string;total:number;user:{name:string;email:string};items:{productName:string;size:string;quantity:number}[]};
 const blank=():Row=>({size:"",chestCm:"",waistCm:"",hipCm:""});
 export default function AdminScreen(){
  const [products,setProducts]=useState<Product[]>([]);const [name,setName]=useState("");const [slug,setSlug]=useState("");const [description,setDescription]=useState("");const [category,setCategory]=useState("T-shirts");const [subcategory,setSubcategory]=useState("Crew Neck");const [gender,setGender]=useState("Unisex");const [fit,setFit]=useState("Regular");const [price,setPrice]=useState("");const [brand,setBrand]=useState("SizeSync Studio");const [sizes,setSizes]=useState("XS,S,M,L,XL");const [stock,setStock]=useState("10");const [imageUrl,setImageUrl]=useState("");const [orders,setOrders]=useState<AdminOrder[]>([]);const [message,setMessage]=useState("");const [chartProduct,setChartProduct]=useState("");const [chartName,setChartName]=useState("Product body size chart");const [source,setSource]=useState("");const [rows,setRows]=useState<Row[]>([blank(),blank(),blank()]);
