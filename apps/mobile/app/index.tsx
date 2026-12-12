@@ -58,7 +58,7 @@ const s=StyleSheet.create({
  page:{flex:1,backgroundColor:"#F8F7F2"},content:{paddingHorizontal:"5%",paddingTop:22,paddingBottom:50,width:"100%",maxWidth:1500,alignSelf:"center"},
  topbar:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",paddingVertical:12,marginBottom:26,flexWrap:"wrap",gap:18},
  logo:{fontSize:32,fontWeight:"900",letterSpacing:-2,color:"#171717"},tagline:{fontSize:8,letterSpacing:2.2,fontWeight:"900",color:"#77766E",marginTop:1},
- topActions:{flexDirection:"row",alignItems:"center",gap:wideGap},nav:{fontSize:10,letterSpacing:1,fontWeight:"900",color:"#222"},bag:{backgroundColor:"#D9FF52",paddingVertical:12,paddingHorizontal:18,borderRadius:30},bagText:{fontSize:10,letterSpacing:1,fontWeight:"900",color:"#171717"},
+ topActions:{flexDirection:"row",alignItems:"center",gap:18},nav:{fontSize:10,letterSpacing:1,fontWeight:"900",color:"#222"},bag:{backgroundColor:"#D9FF52",paddingVertical:12,paddingHorizontal:18,borderRadius:30},bagText:{fontSize:10,letterSpacing:1,fontWeight:"900",color:"#171717"},
  hero:{backgroundColor:"#C1B8FF",minHeight:550,padding:28,justifyContent:"space-between",overflow:"hidden",borderRadius:8},
  heroWide:{flexDirection:"row",alignItems:"stretch",padding:58,minHeight:570},
  heroMain:{flex:1,justifyContent:"center",zIndex:2},pill:{alignSelf:"flex-start",backgroundColor:"#F8F7F2",paddingVertical:9,paddingHorizontal:13,borderRadius:30,flexDirection:"row",alignItems:"center",gap:8},dot:{width:7,height:7,borderRadius:4,backgroundColor:"#7BCB38"},kicker:{fontSize:9,letterSpacing:1.5,fontWeight:"900",color:"#222"},
