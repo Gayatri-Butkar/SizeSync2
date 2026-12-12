@@ -6,6 +6,9 @@ import { PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join, extname } from "node:path";
+import { randomUUID } from "node:crypto";
 
 const app = express();
 const prisma = new PrismaClient();
@@ -17,7 +20,9 @@ const asyncRoute = (fn: (req: AuthedRequest, res: Response, next: NextFunction) 
 
 app.use(helmet());
 app.use(cors());
-app.use(express.json({ limit: "5mb" }));
+app.use(express.json({ limit: "10mb" }));
+const uploadDirectory = join(process.cwd(), "uploads");
+app.use("/uploads", express.static(uploadDirectory));
 
 function authenticate(req: AuthedRequest, res: Response, next: NextFunction) {
   const header = req.headers.authorization;
@@ -288,6 +293,17 @@ function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction) {
 }
 
 // Admin product and verified-chart management. Admin role must be assigned privately in the database.
+app.post("/api/admin/uploads", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+  const parsed = z.object({ base64: z.string().min(100).max(8_000_000), mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]), fileName: z.string().max(180).optional() }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Choose a JPG, PNG or WebP image smaller than 6 MB." });
+  const extension = parsed.data.mimeType === "image/png" ? ".png" : parsed.data.mimeType === "image/webp" ? ".webp" : ".jpg";
+  const bytes = Buffer.from(parsed.data.base64, "base64");
+  if (!bytes.length || bytes.length > 6 * 1024 * 1024) return res.status(400).json({ error: "Image must be smaller than 6 MB." });
+  await mkdir(uploadDirectory, { recursive: true });
+  const fileName = randomUUID() + extension;
+  await writeFile(join(uploadDirectory, fileName), bytes);
+  return res.status(201).json({ imageUrl: "http://localhost:" + port + "/uploads/" + fileName, fileName });
+}));
 app.get("/api/admin/products", requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
   const items = await prisma.product.findMany({ include: { brand: true, variants: true, sizeCharts: { include: { rows: true } } }, orderBy: { createdAt: "desc" } });
   return res.json({ items });
@@ -299,7 +315,8 @@ app.post("/api/admin/products", requireAuth, requireAdmin, asyncRoute(async (req
     subcategory: z.string().trim().min(2).max(80), gender: z.enum(["Women", "Men", "Unisex"]),
     fit: z.string().trim().min(2).max(80), price: z.number().positive().max(100000),
     brand: z.string().trim().min(2).max(80), imageUrl: z.string().url().optional(),
-    variants: z.array(z.object({ size: z.string().trim().min(1).max(20), stock: z.number().int().min(0).max(10000) })).min(1).max(30)
+    variants: z.array(z.object({ size: z.string().trim().min(1).max(20), stock: z.number().int().min(0).max(10000) })).min(1).max(30),
+    bodyChart: z.object({ name: z.string().trim().min(2).max(120), sourceNote: z.string().trim().min(5).max(500), rows: z.array(z.object({ size: z.string().trim().min(1), chestCm: z.number().positive().optional(), waistCm: z.number().positive().optional(), hipCm: z.number().positive().optional() })).min(2).max(30) }).optional()
   }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid product details", details: parsed.error.flatten() });
   const d = parsed.data;
@@ -309,9 +326,10 @@ app.post("/api/admin/products", requireAuth, requireAdmin, asyncRoute(async (req
       name: d.name, slug: d.slug, description: d.description, category: d.category,
       subcategory: d.subcategory, gender: d.gender, fit: d.fit, pricePaise: Math.round(d.price * 100),
       imageUrl: d.imageUrl, brandId: brand.id,
-      variants: { create: d.variants.map(v => ({ size: v.size, stock: v.stock, sku: d.slug + "-" + v.size.toLowerCase().replace(/[^a-z0-9]+/g, "-") })) }
+      variants: { create: d.variants.map(v => ({ size: v.size, stock: v.stock, sku: d.slug + "-" + v.size.toLowerCase().replace(/[^a-z0-9]+/g, "-") })) },
+      ...(d.bodyChart ? { sizeCharts: { create: { name: d.bodyChart.name, chartType: "BODY", sourceNote: d.bodyChart.sourceNote, category: d.category, subcategory: d.subcategory, gender: d.gender, fit: d.fit, brandId: brand.id, rows: { create: d.bodyChart.rows } } } } : {})
     },
-    include: { brand: true, variants: true }
+    include: { brand: true, variants: true, sizeCharts: { include: { rows: true } } }
   });
   return res.status(201).json({ product });
 }));
