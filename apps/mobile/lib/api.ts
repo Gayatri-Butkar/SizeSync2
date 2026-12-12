@@ -24,6 +24,6 @@ export async function api<T = any>(path: string, options: RequestInit = {}, auth
     }
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error ?? "Request failed (" + response.status + ")");
+  if (!response.ok) throw new Error(data.error ?? data.reason ?? data.message ?? "Request failed (" + response.status + ")");
   return data as T;
 }
