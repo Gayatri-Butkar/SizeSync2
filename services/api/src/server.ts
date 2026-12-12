@@ -7,7 +7,7 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { mkdir, writeFile } from "node:fs/promises";
-import { join, extname } from "node:path";
+import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 
 const app = express();
@@ -302,7 +302,7 @@ app.post("/api/admin/uploads", requireAuth, requireAdmin, asyncRoute(async (req,
   await mkdir(uploadDirectory, { recursive: true });
   const fileName = randomUUID() + extension;
   await writeFile(join(uploadDirectory, fileName), bytes);
-  return res.status(201).json({ imageUrl: "http://localhost:" + port + "/uploads/" + fileName, fileName });
+  return res.status(201).json({ imageUrl: req.protocol + "://" + req.get("host") + "/uploads/" + fileName, fileName });
 }));
 app.get("/api/admin/products", requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
   const items = await prisma.product.findMany({ include: { brand: true, variants: true, sizeCharts: { include: { rows: true } } }, orderBy: { createdAt: "desc" } });
