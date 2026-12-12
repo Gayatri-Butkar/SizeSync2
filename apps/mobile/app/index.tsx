@@ -40,7 +40,7 @@ export default function HomeScreen() {
 
       <View style={s.ticker}><Text style={s.tickerText}>GOOD FIT ENERGY  ✳  GOOD FIT ENERGY  ✳  GOOD FIT ENERGY  ✳</Text></View>
 
-      <View style={s.sectionHead}><View><Text style={s.overline}>THE CURRENT OBSESSION</Text><Text style={s.sectionTitle}>Pick your vibe<span>.</span></Text></View><TouchableOpacity onPress={() => router.push("/shop")}><Text style={s.viewAll}>ALL THE GOOD STUFF ↗</Text></TouchableOpacity></View>
+      <View style={s.sectionHead}><View><Text style={s.overline}>THE CURRENT OBSESSION</Text><Text style={s.sectionTitle}>Pick your vibe<Text style={s.logoAccent}>.</Text></Text></View><TouchableOpacity onPress={() => router.push("/shop")}><Text style={s.viewAll}>ALL THE GOOD STUFF ↗</Text></TouchableOpacity></View>
       <View style={[s.categoryList, wide && s.categoryListWide]}>{categories.map(c=><TouchableOpacity key={c.name} style={[s.category,{backgroundColor:c.tone},wide && s.categoryWide]} onPress={() => router.push("/shop")}><View style={s.categoryTop}><Text style={s.categoryNumber}>{c.number} / THE EDIT</Text><Text style={s.sticker}>{c.sticker}</Text></View><Text style={s.categoryName}>{c.name}<Text style={s.categoryArrow}> ↗</Text></Text><Text style={s.categoryTag}>{c.tag}</Text></TouchableOpacity>)}</View>
 
       <View style={[s.fitCard,wide && s.fitCardWide]}>
