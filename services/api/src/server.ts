@@ -311,7 +311,7 @@ app.get("/api/admin/products", requireAuth, requireAdmin, asyncRoute(async (_req
 app.post("/api/admin/products", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
   const parsed = z.object({
     name: z.string().trim().min(2).max(120), slug: z.string().trim().regex(/^[a-z0-9-]+$/),
-    description: z.string().trim().min(5).max(2000), category: z.enum(["T-shirts", "Jeans"]),
+    description: z.string().trim().max(2000).optional().default(""), category: z.enum(["T-shirts", "Jeans"]),
     subcategory: z.string().trim().min(2).max(80), gender: z.enum(["Women", "Men", "Unisex"]),
     fit: z.string().trim().min(2).max(80), price: z.number().positive().max(100000),
     brand: z.string().trim().min(2).max(80), imageUrl: z.string().url().optional(),
