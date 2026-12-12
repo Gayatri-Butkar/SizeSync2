@@ -125,7 +125,7 @@ app.get("/api/products", asyncRoute(async (req, res) => {
     include: {
       brand: { select: { name: true } },
       variants: { where: { isActive: true, stock: { gt: 0 } }, select: { id: true, size: true, stock: true } },
-      sizeCharts: { where: { chartType: "BODY" }, select: { id: true, chartType: true } }
+      sizeCharts: { where: { chartType: "BODY", status: { in: ["DRAFT", "VERIFIED"] } }, select: { id: true, chartType: true } }
     },
     orderBy: { createdAt: "desc" }
   });
@@ -416,7 +416,7 @@ app.post("/api/sizing/recommend", requireAuth, asyncRoute(async (req, res) => {
   if (measurement.category !== product.category) return res.status(400).json({ error: "Measurement category does not match this product" });
   const charts = await prisma.sizeChart.findMany({
     where: {
-      chartType: "BODY", category: product.category,
+      chartType: "BODY", status: { in: ["DRAFT", "VERIFIED"] }, category: product.category,
       subcategory: product.subcategory, gender: product.gender, fit: product.fit,
       OR: [{ productId: product.id }, { productId: null, brandId: product.brandId }]
     },
@@ -425,13 +425,14 @@ app.post("/api/sizing/recommend", requireAuth, asyncRoute(async (req, res) => {
   });
   const chart = charts.find(item => item.productId === product.id) ?? charts.find(item => item.productId === null);
   if (!chart) return res.status(422).json({ recommendation: null, reason: "No compatible product size chart exists for this exact product and fit." });
-  const target = product.category === "T-shirts" ? measurement.chestCm : measurement.waistCm;
-  if (target == null) return res.status(422).json({ recommendation: null, reason: product.category === "T-shirts" ? "Save your chest measurement first." : "Save your waist measurement first." });
-  const key = product.category === "T-shirts" ? "chestCm" : "waistCm";
-  const candidates = chart.rows.filter(row => row[key] != null && row[key]! >= target).sort((a,b) => a[key]! - b[key]!);
-  if (!candidates.length) return res.status(422).json({ recommendation: null, reason: "Your measurement is outside the available verified chart range." });
+  const keys = product.category === "T-shirts" ? ["chestCm", "waistCm", "hipCm"] as const : ["waistCm", "hipCm"] as const;
+  const supplied = keys.filter(key => measurement[key] != null);
+  const primary = product.category === "T-shirts" ? "chestCm" : "waistCm";
+  if (measurement[primary] == null) return res.status(422).json({ recommendation: null, reason: product.category === "T-shirts" ? "Save your chest measurement first." : "Save your waist measurement first." });
+  const candidates = chart.rows.filter(row => row[primary] != null && supplied.every(key => row[key] == null || row[key]! >= measurement[key]!)).sort((a,b) => a[primary]! - b[primary]!);
+  if (!candidates.length) return res.status(422).json({ recommendation: null, reason: "Your saved measurements are outside the available product size-chart range." });
   const row = candidates[0];
-  return res.json({ recommendation: { size: row.size, chartId: chart.id, chartName: chart.name }, basis: { measurement: target, measurementType: key, unit: "cm" }, explanation: "Selected the smallest verified body-chart size that is not below the supplied measurement. Check the brand's fit guidance before ordering." });
+  return res.json({ recommendation: { size: row.size, chartId: chart.id, chartName: chart.name }, basis: { measurements: supplied.map(key => ({ type: key, value: measurement[key], unit: "cm" })) }, explanation: "Selected the smallest product size that accommodates your available body measurements. Check the brand's fit guidance before ordering." });
 }));
 
 app.use((_req, res) => res.status(404).json({ error: "Route not found" }));
