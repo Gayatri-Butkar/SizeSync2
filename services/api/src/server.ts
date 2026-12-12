@@ -427,7 +427,7 @@ app.post("/api/sizing/recommend", requireAuth, asyncRoute(async (req, res) => {
   if (!chart) return res.status(422).json({ recommendation: null, reason: "No compatible product size chart exists for this exact product and fit." });
   const keys = product.category === "T-shirts" ? ["chestCm", "waistCm", "hipCm"] as const : ["waistCm", "hipCm"] as const;
   const supplied = keys.filter(key => measurement[key] != null);
-  const primary = product.category === "T-shirts" ? "chestCm" : "waistCm";
+  const primary: "chestCm" | "waistCm" = product.category === "T-shirts" ? "chestCm" : "waistCm";
   if (measurement[primary] == null) return res.status(422).json({ recommendation: null, reason: product.category === "T-shirts" ? "Save your chest measurement first." : "Save your waist measurement first." });
   const candidates = chart.rows.filter(row => row[primary] != null && supplied.every(key => row[key] == null || row[key]! >= measurement[key]!)).sort((a,b) => a[primary]! - b[primary]!);
   if (!candidates.length) return res.status(422).json({ recommendation: null, reason: "Your saved measurements are outside the available product size-chart range." });
