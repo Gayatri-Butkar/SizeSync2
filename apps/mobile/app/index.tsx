@@ -12,16 +12,6 @@ export default function HomeScreen() {
   const wide = width >= 760;
   return (
     <ScrollView style={s.page} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
-      <View style={s.topbar}>
-        <TouchableOpacity onPress={() => router.push("/")}><Text style={s.logo}>size<span>sync</span>.</Text><Text style={s.tagline}>YOUR FIT. YOUR RULES.</Text></TouchableOpacity>
-        <View style={s.topActions}>
-          <TouchableOpacity onPress={() => router.push("/shop")}><Text style={s.nav}>SHOP</Text></TouchableOpacity>
-          <TouchableOpacity onPress={() => router.push("/measurements")}><Text style={s.nav}>FIT PROFILE</Text></TouchableOpacity>
-          <TouchableOpacity onPress={() => router.push("/wishlist")}><Text style={s.nav}>♡ SAVED</Text></TouchableOpacity>
-          <TouchableOpacity style={s.bag} onPress={() => router.push("/cart")}><Text style={s.bagText}>BAG ↗</Text></TouchableOpacity>
-        </View>
-      </View>
-
       <View style={[s.hero, wide && s.heroWide]}>
         <View style={s.heroMain}>
           <View style={s.pill}><View style={s.dot}/><Text style={s.kicker}>THE FIT CHECK IS IN</Text></View>
