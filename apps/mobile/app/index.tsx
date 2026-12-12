@@ -1,5 +1,5 @@
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { Link } from "expo-router";
+import { useRouter } from "expo-router";
 
 const categories = [
   { name: "T-shirts", tag: "THE EVERYDAY EDIT", number: "01", tone: "#E7E9DF" },
@@ -7,36 +7,37 @@ const categories = [
 ];
 
 export default function HomeScreen() {
+  const router = useRouter();
   return (
     <ScrollView style={s.page} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
       <View style={s.topbar}>
         <View><Text style={s.logo}>size<Text style={s.logoAccent}>sync</Text>.</Text><Text style={s.tagline}>STYLE, IN YOUR SIZE.</Text></View>
-        <View style={s.topActions}><Link href="/wishlist" asChild><TouchableOpacity style={s.iconLink}><Text>♡</Text></TouchableOpacity></Link><Link href="/cart" asChild><TouchableOpacity style={s.bag}><Text style={s.bagText}>BAG ↗</Text></TouchableOpacity></Link></View>
+        <View style={s.topActions}><TouchableOpacity style={s.iconLink} onPress={() => router.push("/wishlist")}><Text>♡</Text></TouchableOpacity><TouchableOpacity style={s.bag} onPress={() => router.push("/cart")}><Text style={s.bagText}>BAG ↗</Text></TouchableOpacity></View>
       </View>
 
       <View style={s.hero}>
         <View style={s.heroTop}><Text style={s.kicker}>THE NEW WAY TO SHOP</Text><Text style={s.edition}>VOL. 01 / 2026</Text></View>
         <Text style={s.heroTitle}>Good style.{ "\n" }Better <Text style={s.italic}>fit.</Text></Text>
         <Text style={s.heroCopy}>Clothes you love, in sizes that make sense. Discover a more personal way to shop.</Text>
-        <Link href="/shop" asChild><TouchableOpacity style={s.cta}><Text style={s.ctaText}>SHOP THE COLLECTION</Text><Text style={s.ctaArrow}>↗</Text></TouchableOpacity></Link>
+        <TouchableOpacity style={s.cta} onPress={() => router.push("/shop")}><Text style={s.ctaText}>SHOP THE COLLECTION</Text><Text style={s.ctaArrow}>↗</Text></TouchableOpacity>
         <View style={s.heroFoot}><Text style={s.heroFootText}>FIND YOUR FIT, NOT JUST A SIZE</Text><Text style={s.heroFootText}>01 — 03</Text></View>
         <View style={s.orbit}><Text style={s.orbitText}>FIT{ "\n" }FIRST</Text></View>
       </View>
 
-      <View style={s.sectionHead}><View><Text style={s.overline}>CURATED FOR YOU</Text><Text style={s.sectionTitle}>The collection</Text></View><Link href="/shop" asChild><TouchableOpacity><Text style={s.viewAll}>VIEW ALL ↗</Text></TouchableOpacity></Link></View>
-      <View style={s.categoryList}>{categories.map(c=><Link href="/shop" asChild key={c.name}><TouchableOpacity style={[s.category,{backgroundColor:c.tone}]}><View><Text style={s.categoryNumber}>{c.number} / CATEGORY</Text><Text style={s.categoryName}>{c.name}</Text><Text style={s.categoryTag}>{c.tag}</Text></View><Text style={s.categoryArrow}>↗</Text></TouchableOpacity></Link>)}</View>
+      <View style={s.sectionHead}><View><Text style={s.overline}>CURATED FOR YOU</Text><Text style={s.sectionTitle}>The collection</Text></View><TouchableOpacity onPress={() => router.push("/shop")}><Text style={s.viewAll}>VIEW ALL ↗</Text></TouchableOpacity></View>
+      <View style={s.categoryList}>{categories.map(c=><TouchableOpacity key={c.name} style={[s.category,{backgroundColor:c.tone}]} onPress={() => router.push("/shop")}><View><Text style={s.categoryNumber}>{c.number} / CATEGORY</Text><Text style={s.categoryName}>{c.name}</Text><Text style={s.categoryTag}>{c.tag}</Text></View><Text style={s.categoryArrow}>↗</Text></TouchableOpacity>)}</View>
 
       <View style={s.fitCard}>
         <View style={s.fitIcon}><Text style={s.fitIconText}>↗</Text></View>
         <Text style={s.overlineLight}>THE SIZESYNC DIFFERENCE</Text>
         <Text style={s.fitTitle}>Your measurements.{ "\n" }Your perfect fit.</Text>
         <Text style={s.fitCopy}>Save your measurements and get recommendations only when a verified size chart is available. No guesswork.</Text>
-        <Link href="/measurements" asChild><TouchableOpacity><Text style={s.fitLink}>BUILD YOUR FIT PROFILE →</Text></TouchableOpacity></Link>
+        <TouchableOpacity onPress={() => router.push("/measurements")}><Text style={s.fitLink}>BUILD YOUR FIT PROFILE →</Text></TouchableOpacity>
       </View>
 
       <View style={s.footer}>
         <Text style={s.footerLogo}>size sync.</Text><Text style={s.footerCopy}>A little more confidence in every size.</Text>
-        <View style={s.footerLinks}><Link href="/shop" asChild><TouchableOpacity><Text style={s.footerLink}>Shop</Text></TouchableOpacity></Link><Link href="/profile" asChild><TouchableOpacity><Text style={s.footerLink}>Account</Text></TouchableOpacity></Link><Link href="/orders" asChild><TouchableOpacity><Text style={s.footerLink}>Orders</Text></TouchableOpacity></Link><Link href="/camera" asChild><TouchableOpacity><Text style={s.footerLink}>Fit lab</Text></TouchableOpacity></Link></View>
+        <View style={s.footerLinks}><TouchableOpacity onPress={() => router.push("/shop")}><Text style={s.footerLink}>Shop</Text></TouchableOpacity><TouchableOpacity onPress={() => router.push("/profile")}><Text style={s.footerLink}>Account</Text></TouchableOpacity><TouchableOpacity onPress={() => router.push("/orders")}><Text style={s.footerLink}>Orders</Text></TouchableOpacity><TouchableOpacity onPress={() => router.push("/camera")}><Text style={s.footerLink}>Fit lab</Text></TouchableOpacity></View>
         <Text style={s.copyright}>© SIZESYNC 2026 · MADE TO FIT YOU</Text>
       </View>
     </ScrollView>
