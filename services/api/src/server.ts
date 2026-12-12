@@ -424,7 +424,7 @@ app.post("/api/sizing/recommend", requireAuth, asyncRoute(async (req, res) => {
     orderBy: { productId: "desc" }
   });
   const chart = charts.find(item => item.productId === product.id) ?? charts.find(item => item.productId === null);
-  if (!chart) return res.status(422).json({ recommendation: null, reason: "No verified compatible body-measurement chart exists for this exact product and fit." });
+  if (!chart) return res.status(422).json({ recommendation: null, reason: "No compatible product size chart exists for this exact product and fit." });
   const target = product.category === "T-shirts" ? measurement.chestCm : measurement.waistCm;
   if (target == null) return res.status(422).json({ recommendation: null, reason: product.category === "T-shirts" ? "Save your chest measurement first." : "Save your waist measurement first." });
   const key = product.category === "T-shirts" ? "chestCm" : "waistCm";
