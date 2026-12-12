@@ -141,7 +141,7 @@ app.get("/api/products/:id", asyncRoute(async (req, res) => {
     include: {
       brand: { select: { name: true } },
       variants: { where: { isActive: true }, select: { id: true, size: true, stock: true } },
-      sizeCharts: { where: { status: "VERIFIED" }, include: { rows: true } }
+      sizeCharts: { select: { id: true, name: true, status: true, chartType: true } }
     }
   });
   if (!product) return res.status(404).json({ error: "Product not found" });
