@@ -1,63 +1,74 @@
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 
 const categories = [
-  { name: "T-shirts", tag: "THE EVERYDAY EDIT", number: "01", tone: "#E7E9DF" },
-  { name: "Jeans", tag: "DENIM, REDEFINED", number: "02", tone: "#DDE4E7" },
+  { name: "T-shirts", tag: "YOUR EVERYDAY MAIN CHARACTER", number: "01", tone: "#D9FF52", sticker: "EASY DOES IT" },
+  { name: "Jeans", tag: "DENIM THAT GETS YOU", number: "02", tone: "#B9B2FF", sticker: "GOOD FIT ONLY" },
 ];
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  const wide = width >= 760;
   return (
     <ScrollView style={s.page} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
       <View style={s.topbar}>
-        <View><Text style={s.logo}>size<Text style={s.logoAccent}>sync</Text>.</Text><Text style={s.tagline}>STYLE, IN YOUR SIZE.</Text></View>
-        <View style={s.topActions}><TouchableOpacity style={s.iconLink} onPress={() => router.push("/wishlist")}><Text>♡</Text></TouchableOpacity><TouchableOpacity style={s.bag} onPress={() => router.push("/cart")}><Text style={s.bagText}>BAG ↗</Text></TouchableOpacity></View>
+        <TouchableOpacity onPress={() => router.push("/")}><Text style={s.logo}>size<span>sync</span>.</Text><Text style={s.tagline}>YOUR FIT. YOUR RULES.</Text></TouchableOpacity>
+        <View style={s.topActions}>
+          <TouchableOpacity onPress={() => router.push("/shop")}><Text style={s.nav}>SHOP</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => router.push("/measurements")}><Text style={s.nav}>FIT PROFILE</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => router.push("/wishlist")}><Text style={s.nav}>♡ SAVED</Text></TouchableOpacity>
+          <TouchableOpacity style={s.bag} onPress={() => router.push("/cart")}><Text style={s.bagText}>BAG ↗</Text></TouchableOpacity>
+        </View>
       </View>
 
-      <View style={s.hero}>
-        <View style={s.heroTop}><Text style={s.kicker}>THE NEW WAY TO SHOP</Text><Text style={s.edition}>VOL. 01 / 2026</Text></View>
-        <Text style={s.heroTitle}>Good style.{ "\n" }Better <Text style={s.italic}>fit.</Text></Text>
-        <Text style={s.heroCopy}>Clothes you love, in sizes that make sense. Discover a more personal way to shop.</Text>
-        <TouchableOpacity style={s.cta} onPress={() => router.push("/shop")}><Text style={s.ctaText}>SHOP THE COLLECTION</Text><Text style={s.ctaArrow}>↗</Text></TouchableOpacity>
-        <View style={s.heroFoot}><Text style={s.heroFootText}>FIND YOUR FIT, NOT JUST A SIZE</Text><Text style={s.heroFootText}>01 — 03</Text></View>
-        <View style={s.orbit}><Text style={s.orbitText}>FIT{ "\n" }FIRST</Text></View>
+      <View style={[s.hero, wide && s.heroWide]}>
+        <View style={s.heroMain}>
+          <View style={s.pill}><View style={s.dot}/><Text style={s.kicker}>THE FIT CHECK IS IN</Text></View>
+          <Text style={[s.heroTitle, wide && s.heroTitleWide]}>Wear what{"\n"}<Text style={s.heroItalic}>hits.</Text> Not what{"\n"}almost fits.</Text>
+          <Text style={s.heroCopy}>Your style is personal. Your size should be too. Shop the pieces you love, with fit guidance that actually makes sense.</Text>
+          <TouchableOpacity style={s.cta} onPress={() => router.push("/shop")}><Text style={s.ctaText}>FIND YOUR NEXT FIT</Text><Text style={s.ctaArrow}>↗</Text></TouchableOpacity>
+          <Text style={s.heroNote}>NO SIZE GUESSING. JUST GOOD OUTFITS.</Text>
+        </View>
+        <View style={[s.heroArt, !wide && s.heroArtMobile]}>
+          <View style={s.artCircle}><Text style={s.artCircleText}>SIZE{"\n"}IS A{"\n"}DETAIL.</Text></View>
+          <View style={s.artSticker}><Text style={s.artStickerText}>FIT CHECK ✓</Text></View>
+          <Text style={s.artBig}>OWN{"\n"}YOUR{"\n"}FIT.</Text>
+          <Text style={s.artSmall}>A LITTLE LESS GUESSWORK.{"\n"}A LOT MORE YOU.</Text>
+        </View>
       </View>
 
-      <View style={s.sectionHead}><View><Text style={s.overline}>CURATED FOR YOU</Text><Text style={s.sectionTitle}>The collection</Text></View><TouchableOpacity onPress={() => router.push("/shop")}><Text style={s.viewAll}>VIEW ALL ↗</Text></TouchableOpacity></View>
-      <View style={s.categoryList}>{categories.map(c=><TouchableOpacity key={c.name} style={[s.category,{backgroundColor:c.tone}]} onPress={() => router.push("/shop")}><View><Text style={s.categoryNumber}>{c.number} / CATEGORY</Text><Text style={s.categoryName}>{c.name}</Text><Text style={s.categoryTag}>{c.tag}</Text></View><Text style={s.categoryArrow}>↗</Text></TouchableOpacity>)}</View>
+      <View style={s.ticker}><Text style={s.tickerText}>GOOD FIT ENERGY  ✳  GOOD FIT ENERGY  ✳  GOOD FIT ENERGY  ✳</Text></View>
 
-      <View style={s.fitCard}>
-        <View style={s.fitIcon}><Text style={s.fitIconText}>↗</Text></View>
-        <Text style={s.overlineLight}>THE SIZESYNC DIFFERENCE</Text>
-        <Text style={s.fitTitle}>Your measurements.{ "\n" }Your perfect fit.</Text>
-        <Text style={s.fitCopy}>Save your measurements and get recommendations only when a verified size chart is available. No guesswork.</Text>
-        <TouchableOpacity onPress={() => router.push("/measurements")}><Text style={s.fitLink}>BUILD YOUR FIT PROFILE →</Text></TouchableOpacity>
+      <View style={s.sectionHead}><View><Text style={s.overline}>THE CURRENT OBSESSION</Text><Text style={s.sectionTitle}>Pick your vibe<span>.</span></Text></View><TouchableOpacity onPress={() => router.push("/shop")}><Text style={s.viewAll}>ALL THE GOOD STUFF ↗</Text></TouchableOpacity></View>
+      <View style={[s.categoryList, wide && s.categoryListWide]}>{categories.map(c=><TouchableOpacity key={c.name} style={[s.category,{backgroundColor:c.tone},wide && s.categoryWide]} onPress={() => router.push("/shop")}><View style={s.categoryTop}><Text style={s.categoryNumber}>{c.number} / THE EDIT</Text><Text style={s.sticker}>{c.sticker}</Text></View><Text style={s.categoryName}>{c.name}<Text style={s.categoryArrow}> ↗</Text></Text><Text style={s.categoryTag}>{c.tag}</Text></TouchableOpacity>)}</View>
+
+      <View style={[s.fitCard,wide && s.fitCardWide]}>
+        <View style={s.fitLeft}><Text style={s.overlineLight}>THE SIZESYNC DIFFERENCE</Text><Text style={s.fitTitle}>Your body isn't{"\n"}a size chart.</Text></View>
+        <View style={s.fitRight}><Text style={s.fitCopy}>Save your measurements and get recommendations when a verified product size chart is available. Real info. Better decisions. Zero random size guesses.</Text><TouchableOpacity style={s.fitButton} onPress={() => router.push("/measurements")}><Text style={s.fitLink}>BUILD YOUR FIT PROFILE ↗</Text></TouchableOpacity></View>
+        <Text style={s.fitStamp}>MADE TO{"\n"}FIT YOU</Text>
       </View>
 
-      <View style={s.footer}>
-        <Text style={s.footerLogo}>size sync.</Text><Text style={s.footerCopy}>A little more confidence in every size.</Text>
-        <View style={s.footerLinks}><TouchableOpacity onPress={() => router.push("/shop")}><Text style={s.footerLink}>Shop</Text></TouchableOpacity><TouchableOpacity onPress={() => router.push("/profile")}><Text style={s.footerLink}>Account</Text></TouchableOpacity><TouchableOpacity onPress={() => router.push("/orders")}><Text style={s.footerLink}>Orders</Text></TouchableOpacity><TouchableOpacity onPress={() => router.push("/camera")}><Text style={s.footerLink}>Fit lab</Text></TouchableOpacity></View>
-        <Text style={s.copyright}>© SIZESYNC 2026 · MADE TO FIT YOU</Text>
-      </View>
+      <View style={s.footer}><View><Text style={s.footerLogo}>size sync.</Text><Text style={s.footerCopy}>Dress like you mean it.</Text></View><View style={s.footerLinks}><TouchableOpacity onPress={() => router.push("/shop")}><Text style={s.footerLink}>Shop</Text></TouchableOpacity><TouchableOpacity onPress={() => router.push("/profile")}><Text style={s.footerLink}>Account</Text></TouchableOpacity><TouchableOpacity onPress={() => router.push("/orders")}><Text style={s.footerLink}>Orders</Text></TouchableOpacity><TouchableOpacity onPress={() => router.push("/camera")}><Text style={s.footerLink}>Fit lab</Text></TouchableOpacity></View><Text style={s.copyright}>© SIZESYNC 2026</Text></View>
     </ScrollView>
   );
 }
 
 const s=StyleSheet.create({
- page:{flex:1,backgroundColor:"#F5F3ED"},content:{paddingHorizontal:22,paddingTop:26,paddingBottom:34,maxWidth:760,width:"100%",alignSelf:"center"},
- topbar:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",paddingVertical:12,marginBottom:24},
- logo:{fontSize:28,fontWeight:"900",letterSpacing:-1.8,color:"#20251F"},logoAccent:{color:"#74846A"},tagline:{fontSize:8,letterSpacing:2.1,fontWeight:"800",color:"#7B8175",marginTop:1},
- topActions:{flexDirection:"row",alignItems:"center",gap:16},iconLink:{fontSize:25,color:"#283329"},bag:{borderWidth:1,borderColor:"#C8CBBF",paddingVertical:10,paddingHorizontal:13,borderRadius:3},bagText:{fontSize:10,letterSpacing:1.2,fontWeight:"900",color:"#283329"},
- hero:{backgroundColor:"#DDE4D7",minHeight:420,padding:25,justifyContent:"center",overflow:"hidden",position:"relative"},
- heroTop:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},kicker:{fontSize:9,letterSpacing:2,fontWeight:"900",color:"#596A53"},edition:{fontSize:8,letterSpacing:1,color:"#71806A",fontWeight:"800"},
- heroTitle:{fontSize:58,lineHeight:59,fontWeight:"900",letterSpacing:-3.5,color:"#222B22",marginTop:50},italic:{fontStyle:"italic",fontWeight:"500",color:"#66785D"},
- heroCopy:{fontSize:13,lineHeight:21,color:"#566151",maxWidth:280,marginTop:15},
- cta:{backgroundColor:"#263326",paddingVertical:16,paddingHorizontal:17,marginTop:25,alignSelf:"flex-start",flexDirection:"row",alignItems:"center",gap:24},ctaText:{fontSize:9,letterSpacing:1.4,fontWeight:"900",color:"#fff"},ctaArrow:{fontSize:16,color:"#fff"},
- heroFoot:{position:"absolute",bottom:17,left:25,right:25,flexDirection:"row",justifyContent:"space-between"},heroFootText:{fontSize:8,letterSpacing:1.2,fontWeight:"800",color:"#6B7863"},
- orbit:{position:"absolute",right:-23,bottom:75,width:122,height:122,borderRadius:61,borderWidth:1,borderColor:"#AEBBA6",alignItems:"center",justifyContent:"center",transform:[{rotate:"-13deg"}]},orbitText:{textAlign:"center",fontSize:13,fontWeight:"900",letterSpacing:2,color:"#71806A"},
- sectionHead:{flexDirection:"row",justifyContent:"space-between",alignItems:"flex-end",marginTop:38,marginBottom:16},overline:{fontSize:9,letterSpacing:2,fontWeight:"900",color:"#78836F"},sectionTitle:{fontSize:29,fontWeight:"800",letterSpacing:-1.2,color:"#242B23",marginTop:5},viewAll:{fontSize:9,letterSpacing:1,fontWeight:"900",color:"#455540",paddingBottom:5},
- categoryList:{gap:10},category:{minHeight:125,padding:20,flexDirection:"row",justifyContent:"space-between",alignItems:"center"},categoryNumber:{fontSize:8,letterSpacing:1.5,fontWeight:"900",color:"#7B8477"},categoryName:{fontSize:31,fontWeight:"800",letterSpacing:-1.2,color:"#283128",marginTop:8},categoryTag:{fontSize:8,letterSpacing:1.5,fontWeight:"800",color:"#7A8375",marginTop:4},categoryArrow:{fontSize:27,color:"#52634B"},
- fitCard:{backgroundColor:"#263326",padding:24,marginTop:35},fitIcon:{width:35,height:35,borderWidth:1,borderColor:"#778771",borderRadius:18,alignItems:"center",justifyContent:"center",marginBottom:25},fitIconText:{color:"#DDE4D7",fontSize:18},overlineLight:{fontSize:8,letterSpacing:2,fontWeight:"900",color:"#AAB8A2"},fitTitle:{fontSize:31,lineHeight:35,fontWeight:"800",letterSpacing:-1,color:"#F4F3EC",marginTop:10},fitCopy:{fontSize:12,lineHeight:20,color:"#C4CDBE",marginTop:12,maxWidth:330},fitLink:{color:"#F1F0E9",fontSize:9,letterSpacing:1.3,fontWeight:"900",marginTop:22},
- footer:{paddingTop:36,paddingBottom:15},footerLogo:{fontSize:23,fontWeight:"900",letterSpacing:-1.5,color:"#293329"},footerCopy:{fontSize:11,color:"#82877D",marginTop:4},footerLinks:{flexDirection:"row",gap:22,marginTop:20},footerLink:{fontSize:10,fontWeight:"800",color:"#465342"},copyright:{fontSize:8,letterSpacing:1.3,color:"#999C91",marginTop:27}
+ page:{flex:1,backgroundColor:"#F8F7F2"},content:{paddingHorizontal:"5%",paddingTop:22,paddingBottom:50,width:"100%",maxWidth:1500,alignSelf:"center"},
+ topbar:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",paddingVertical:12,marginBottom:26,flexWrap:"wrap",gap:18},
+ logo:{fontSize:32,fontWeight:"900",letterSpacing:-2,color:"#171717"},tagline:{fontSize:8,letterSpacing:2.2,fontWeight:"900",color:"#77766E",marginTop:1},
+ topActions:{flexDirection:"row",alignItems:"center",gap:wideGap},nav:{fontSize:10,letterSpacing:1,fontWeight:"900",color:"#222"},bag:{backgroundColor:"#D9FF52",paddingVertical:12,paddingHorizontal:18,borderRadius:30},bagText:{fontSize:10,letterSpacing:1,fontWeight:"900",color:"#171717"},
+ hero:{backgroundColor:"#C1B8FF",minHeight:550,padding:28,justifyContent:"space-between",overflow:"hidden",borderRadius:8},
+ heroWide:{flexDirection:"row",alignItems:"stretch",padding:58,minHeight:570},
+ heroMain:{flex:1,justifyContent:"center",zIndex:2},pill:{alignSelf:"flex-start",backgroundColor:"#F8F7F2",paddingVertical:9,paddingHorizontal:13,borderRadius:30,flexDirection:"row",alignItems:"center",gap:8},dot:{width:7,height:7,borderRadius:4,backgroundColor:"#7BCB38"},kicker:{fontSize:9,letterSpacing:1.5,fontWeight:"900",color:"#222"},
+ heroTitle:{fontSize:53,lineHeight:53,fontWeight:"900",letterSpacing:-3,color:"#171717",marginTop:25},heroTitleWide:{fontSize:76,lineHeight:76},heroItalic:{fontStyle:"italic",color:"#F8F7F2"},
+ heroCopy:{fontSize:14,lineHeight:22,color:"#353044",maxWidth:450,marginTop:18},cta:{backgroundColor:"#171717",paddingVertical:17,paddingHorizontal:20,marginTop:25,alignSelf:"flex-start",borderRadius:3,flexDirection:"row",alignItems:"center",gap:30},ctaText:{fontSize:10,letterSpacing:1.2,fontWeight:"900",color:"#fff"},ctaArrow:{fontSize:17,color:"#D9FF52"},heroNote:{fontSize:8,letterSpacing:1.5,fontWeight:"900",color:"#514B6A",marginTop:25},
+ heroArt:{flex:0.9,minHeight:300,justifyContent:"center",alignItems:"center",position:"relative"},heroArtMobile:{minHeight:235,marginTop:12},artCircle:{width:190,height:190,borderRadius:100,backgroundColor:"#D9FF52",alignItems:"center",justifyContent:"center",transform:[{rotate:"10deg"}]},artCircleText:{fontSize:24,lineHeight:24,fontWeight:"900",letterSpacing:-1,color:"#171717",textAlign:"center"},artSticker:{position:"absolute",top:18,right:10,backgroundColor:"#F8F7F2",padding:12,borderRadius:30,transform:[{rotate:"8deg"}]},artStickerText:{fontSize:10,fontWeight:"900",letterSpacing:1,color:"#171717"},artBig:{position:"absolute",fontSize:49,lineHeight:44,fontWeight:"900",letterSpacing:-3,color:"#171717",left:0,bottom:6,transform:[{rotate:"-8deg"}]},artSmall:{position:"absolute",right:0,bottom:0,fontSize:8,lineHeight:12,letterSpacing:1,fontWeight:"900",color:"#514B6A",textAlign:"right"},
+ ticker:{backgroundColor:"#171717",padding:14,marginTop:18,overflow:"hidden"},tickerText:{color:"#D9FF52",fontSize:10,fontWeight:"900",letterSpacing:2,textAlign:"center"},
+ sectionHead:{flexDirection:"row",justifyContent:"space-between",alignItems:"flex-end",marginTop:55,marginBottom:20,flexWrap:"wrap",gap:12},overline:{fontSize:9,letterSpacing:2,fontWeight:"900",color:"#77766E"},sectionTitle:{fontSize:40,fontWeight:"900",letterSpacing:-2,color:"#171717",marginTop:5},viewAll:{fontSize:9,letterSpacing:1,fontWeight:"900",color:"#171717",paddingBottom:7},
+ categoryList:{gap:13},categoryListWide:{flexDirection:"row"},category:{minHeight:190,padding:23,justifyContent:"space-between",borderRadius:5,flex:1},categoryWide:{minHeight:245},categoryTop:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},categoryNumber:{fontSize:9,letterSpacing:1.5,fontWeight:"900",color:"#53564A"},sticker:{fontSize:8,letterSpacing:1,fontWeight:"900",color:"#171717",backgroundColor:"#F8F7F2",padding:8,borderRadius:20},categoryName:{fontSize:39,fontWeight:"900",letterSpacing:-2,color:"#171717",marginTop:35},categoryTag:{fontSize:9,letterSpacing:1.4,fontWeight:"900",color:"#53564A",marginTop:3},categoryArrow:{fontSize:25},
+ fitCard:{backgroundColor:"#171717",padding:26,marginTop:45,borderRadius:5,overflow:"hidden"},fitCardWide:{flexDirection:"row",alignItems:"center",padding:48,gap:40},fitLeft:{flex:1},fitRight:{flex:1},overlineLight:{fontSize:9,letterSpacing:2,fontWeight:"900",color:"#D9FF52"},fitTitle:{fontSize:39,lineHeight:40,fontWeight:"900",letterSpacing:-2,color:"#F8F7F2",marginTop:12},fitCopy:{fontSize:13,lineHeight:22,color:"#C7C6BE",marginTop:12,maxWidth:480},fitButton:{alignSelf:"flex-start",backgroundColor:"#D9FF52",padding:14,marginTop:20,borderRadius:3},fitLink:{color:"#171717",fontSize:9,letterSpacing:1,fontWeight:"900"},fitStamp:{position:"absolute",right:22,top:16,fontSize:9,lineHeight:11,fontWeight:"900",letterSpacing:1,color:"#57574F"},
+ footer:{paddingTop:42,paddingBottom:15,flexDirection:"row",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:20},footerLogo:{fontSize:25,fontWeight:"900",letterSpacing:-1.5,color:"#171717"},footerCopy:{fontSize:11,color:"#77766E",marginTop:4},footerLinks:{flexDirection:"row",gap:22,flexWrap:"wrap"},footerLink:{fontSize:10,fontWeight:"900",color:"#333"},copyright:{fontSize:8,letterSpacing:1.3,color:"#999C91"}
 });
+const wideGap=18;
