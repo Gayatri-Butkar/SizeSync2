@@ -125,7 +125,7 @@ app.get("/api/products", asyncRoute(async (req, res) => {
     include: {
       brand: { select: { name: true } },
       variants: { where: { isActive: true, stock: { gt: 0 } }, select: { id: true, size: true, stock: true } },
-      sizeCharts: { where: { status: "VERIFIED" }, select: { id: true, chartType: true } }
+      sizeCharts: { where: { chartType: "BODY" }, select: { id: true, chartType: true } }
     },
     orderBy: { createdAt: "desc" }
   });
@@ -316,7 +316,7 @@ app.post("/api/admin/products", requireAuth, requireAdmin, asyncRoute(async (req
     fit: z.string().trim().min(2).max(80), price: z.number().positive().max(100000),
     brand: z.string().trim().min(2).max(80), imageUrl: z.string().url().optional(),
     variants: z.array(z.object({ size: z.string().trim().min(1).max(20), stock: z.number().int().min(0).max(10000) })).min(1).max(30),
-    bodyChart: z.object({ name: z.string().trim().min(2).max(120), sourceNote: z.string().trim().min(5).max(500), rows: z.array(z.object({ size: z.string().trim().min(1), chestCm: z.number().positive().optional(), waistCm: z.number().positive().optional(), hipCm: z.number().positive().optional() })).min(2).max(30) }).optional()
+    bodyChart: z.object({ name: z.string().trim().min(2).max(120), sourceNote: z.string().trim().max(500).optional(), rows: z.array(z.object({ size: z.string().trim().min(1), chestCm: z.number().positive().optional(), waistCm: z.number().positive().optional(), hipCm: z.number().positive().optional() })).min(2).max(30) }).optional()
   }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid product details", details: parsed.error.flatten() });
   const d = parsed.data;
@@ -327,7 +327,7 @@ app.post("/api/admin/products", requireAuth, requireAdmin, asyncRoute(async (req
       subcategory: d.subcategory, gender: d.gender, fit: d.fit, pricePaise: Math.round(d.price * 100),
       imageUrl: d.imageUrl, brandId: brand.id,
       variants: { create: d.variants.map(v => ({ size: v.size, stock: v.stock, sku: d.slug + "-" + v.size.toLowerCase().replace(/[^a-z0-9]+/g, "-") })) },
-      ...(d.bodyChart ? { sizeCharts: { create: { name: d.bodyChart.name, chartType: "BODY", sourceNote: d.bodyChart.sourceNote, category: d.category, subcategory: d.subcategory, gender: d.gender, fit: d.fit, brandId: brand.id, rows: { create: d.bodyChart.rows } } } } : {})
+      ...(d.bodyChart ? { sizeCharts: { create: { name: d.bodyChart.name, chartType: "BODY", status: "VERIFIED", verifiedAt: new Date(), sourceNote: d.bodyChart.sourceNote, category: d.category, subcategory: d.subcategory, gender: d.gender, fit: d.fit, brandId: brand.id, rows: { create: d.bodyChart.rows } } } } : {})
     },
     include: { brand: true, variants: true, sizeCharts: { include: { rows: true } } }
   });
@@ -379,7 +379,7 @@ app.patch("/api/admin/orders/:id/status", requireAuth, requireAdmin, asyncRoute(
 app.post("/api/admin/products/:id/charts", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
   const parsed = z.object({
     name: z.string().trim().min(2).max(120), chartType: z.enum(["BODY", "GARMENT"]),
-    sourceNote: z.string().trim().min(5).max(500),
+    sourceNote: z.string().trim().max(500).optional(),
     rows: z.array(z.object({ size: z.string().trim().min(1), chestCm: z.number().positive().optional(), waistCm: z.number().positive().optional(), hipCm: z.number().positive().optional(), lengthCm: z.number().positive().optional(), shoulderCm: z.number().positive().optional() })).min(2).max(30)
   }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Enter at least two valid size rows and a source note", details: parsed.error.flatten() });
@@ -389,11 +389,11 @@ app.post("/api/admin/products/:id/charts", requireAuth, requireAdmin, asyncRoute
     data: {
       name: parsed.data.name, chartType: parsed.data.chartType, sourceNote: parsed.data.sourceNote,
       category: product.category, subcategory: product.subcategory, gender: product.gender,
-      fit: product.fit, brandId: product.brandId, productId: product.id,
+      fit: product.fit, brandId: product.brandId, productId: product.id, status: "VERIFIED", verifiedAt: new Date(),
       rows: { create: parsed.data.rows }
     }, include: { rows: true }
   });
-  return res.status(201).json({ chart, message: "Chart saved as DRAFT. Verify its source before publishing." });
+  return res.status(201).json({ chart, message: "Product size chart saved and ready for recommendations." });
 }));
 app.post("/api/admin/charts/:chartId/verify", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
   const chart = await prisma.sizeChart.findUnique({ where: { id: String(req.params.chartId) } });
@@ -416,7 +416,7 @@ app.post("/api/sizing/recommend", requireAuth, asyncRoute(async (req, res) => {
   if (measurement.category !== product.category) return res.status(400).json({ error: "Measurement category does not match this product" });
   const charts = await prisma.sizeChart.findMany({
     where: {
-      status: "VERIFIED", chartType: "BODY", category: product.category,
+      chartType: "BODY", category: product.category,
       subcategory: product.subcategory, gender: product.gender, fit: product.fit,
       OR: [{ productId: product.id }, { productId: null, brandId: product.brandId }]
     },
