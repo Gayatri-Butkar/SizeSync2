@@ -24,6 +24,6 @@ export async function api<T = any>(path: string, options: RequestInit = {}, auth
     }
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error ?? data.reason ?? data.message ?? "Request failed (" + response.status + ")");
+  if (!response.ok) { const details = data.details?.fieldErrors ? Object.entries(data.details.fieldErrors).filter(([,v]) => Array.isArray(v) && v.length).map(([k,v]) => k + ": " + (v as string[]).join(", ")).join(" | ") : ""; throw new Error([data.error ?? data.reason ?? data.message ?? "Request failed (" + response.status + ")", details].filter(Boolean).join(" — ")); }
   return data as T;
 }
