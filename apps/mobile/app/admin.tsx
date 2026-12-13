@@ -49,9 +49,11 @@ export default function AdminScreen(){
    if(new Set(chartNames).size!==chartNames.length){setMessage("Remove duplicate size rows from the product size chart.");return;}
    const cleanSlug=(slug.trim()||cleanName.toLowerCase()).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
    if(!cleanSlug){setMessage("Enter a valid product name or slug.");return;}
-   await api<any>("/api/admin/products",{method:"POST",body:JSON.stringify({name:cleanName,slug:cleanSlug,description,category,subcategory:subcategory.trim(),gender,fit:fit.trim(),price:numericPrice,brand:brand.trim(),imageUrl:imageUrl.trim()||undefined,variants,bodyChart:{name:cleanName+" size chart",sourceNote:chartSource.trim()||undefined,rows:chartRows}})});
-   setMessage("Product and its size chart saved together. Find My Size is ready to use it.");
-   setName("");setSlug("");setImageUrl("");setBodyRows([blank(),blank(),blank()]);setChartSource("");await load();
+   const saved=await api<any>("/api/admin/products",{method:"POST",body:JSON.stringify({name:cleanName,slug:cleanSlug,description,category,subcategory:subcategory.trim(),gender,fit:fit.trim(),price:numericPrice,brand:brand.trim(),imageUrl:imageUrl.trim()||undefined,variants,bodyChart:{name:cleanName+" size chart",sourceNote:chartSource.trim()||undefined,rows:chartRows}})});
+   setMessage("Product saved successfully. Product ID: "+String(saved.product?.id??"created")+". Refreshing the product list…");
+   setName("");setSlug("");setImageUrl("");setBodyRows([blank(),blank(),blank()]);setChartSource("");
+   try { const refreshed=await api<{items:Product[]}>("/api/admin/products");setProducts(refreshed.items);setMessage("Product saved successfully and is now in your catalogue."); }
+   catch(refreshError){setMessage("PRODUCT SAVED, but the catalogue could not refresh. Reload Admin Studio. "+(refreshError instanceof Error?refreshError.message:""));}
   }catch(e){setMessage(e instanceof Error?e.message:"Could not create product");}
  }
  async function changeStock(id:string,stock:number){try{await api("/api/admin/variants/"+id,{method:"PATCH",body:JSON.stringify({stock})});setMessage("Inventory updated.");await load();}catch(e){setMessage(e instanceof Error?e.message:"Could not update stock");}}
