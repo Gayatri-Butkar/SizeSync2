@@ -1,14 +1,20 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import AppHeader from "../components/AppHeader";\nimport { ThemeProvider, useAppTheme } from "../lib/theme";
+import AppHeader from "../components/AppHeader";
+import { ThemeProvider, useAppTheme } from "../lib/theme";
 
-export default function RootLayout() {
+function AppStack() {
+  const { isDark } = useAppTheme();
   return <>
-    <StatusBar style="dark" />
+    <StatusBar style={isDark ? "light" : "dark"} />
     <Stack screenOptions={{
       header: () => <AppHeader />,
       contentStyle: { backgroundColor: isDark ? "#111018" : "#FFFFFF" },
       animation: "fade"
     }} />
   </>;
+}
+
+export default function RootLayout() {
+  return <ThemeProvider><AppStack /></ThemeProvider>;
 }
