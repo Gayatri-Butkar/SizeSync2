@@ -146,8 +146,25 @@ app.get("/api/products/:id", asyncRoute(async (req, res) => {
     }
   });
   if (!product) return res.status(404).json({ error: "Product not found" });
+  // Older admin-created charts may be stored at brand level instead of being
+  // linked through Product.sizeCharts. Reuse one only when all fit fields match.
+  let sizeCharts = product.sizeCharts;
+  if (!sizeCharts.some(chart => chart.chartType === "BODY" && chart.status === "VERIFIED")) {
+    const normalize = (value: string) => value.trim().toLocaleLowerCase();
+    const brandCharts = await prisma.sizeChart.findMany({
+      where: { productId: null, brandId: product.brandId, category: product.category, chartType: "BODY", status: "VERIFIED" },
+      include: { rows: { orderBy: { size: "asc" } } },
+      orderBy: { createdAt: "desc" }
+    });
+    const matchingChart = brandCharts.find(chart =>
+      normalize(chart.subcategory) === normalize(product.subcategory) &&
+      normalize(chart.gender) === normalize(product.gender) &&
+      normalize(chart.fit) === normalize(product.fit)
+    );
+    if (matchingChart) sizeCharts = [matchingChart];
+  }
   const { pricePaise, ...rest } = product;
-  return res.json({ ...rest, price: pricePaise / 100, currency: "INR" });
+  return res.json({ ...rest, sizeCharts, price: pricePaise / 100, currency: "INR" });
 }));
 
 
@@ -497,14 +514,20 @@ app.post("/api/sizing/recommend", requireAuth, asyncRoute(async (req, res) => {
     orderBy: { createdAt: "desc" }
   });
   // Brand-level charts are reusable only when every compatibility field matches.
-  const brandChart = productChart ? null : await prisma.sizeChart.findFirst({
+  const brandCharts = productChart ? [] : await prisma.sizeChart.findMany({
     where: {
       productId: null, brandId: product.brandId, chartType: "BODY", status: "VERIFIED",
-      category: product.category, subcategory: product.subcategory,
-      gender: product.gender, fit: product.fit
+      category: product.category
     },
-    include: { rows: true }
+    include: { rows: true },
+    orderBy: { createdAt: "desc" }
   });
+  const normalize = (value: string) => value.trim().toLocaleLowerCase();
+  const brandChart = brandCharts.find(candidate =>
+    normalize(candidate.subcategory) === normalize(product.subcategory) &&
+    normalize(candidate.gender) === normalize(product.gender) &&
+    normalize(candidate.fit) === normalize(product.fit)
+  ) ?? null;
   const chart = productChart ?? brandChart;
   if (!chart) return res.status(422).json({ recommendation: null, reason: "No compatible product size chart exists for this exact product and fit. Add a verified BODY chart to this product in Admin Studio." });
   const keys = product.category === "T-shirts" ? ["chestCm", "waistCm", "hipCm"] as const : ["waistCm", "hipCm"] as const;
