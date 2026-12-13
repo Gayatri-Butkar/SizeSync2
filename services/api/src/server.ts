@@ -153,7 +153,18 @@ app.get("/api/products/:id", asyncRoute(async (req, res) => {
     const normalize = (value: string) => value.trim().toLocaleLowerCase();
     const brandCharts = await prisma.sizeChart.findMany({
       where: { productId: null, brandId: product.brandId, category: product.category, chartType: "BODY", status: "VERIFIED" },
-      include: { rows: { orderBy: { size: "asc" } } },
+      select: {
+        id: true, name: true, status: true, chartType: true,
+        rows: {
+          select: {
+            size: true, chestMinCm: true, chestMaxCm: true,
+            waistMinCm: true, waistMaxCm: true, hipMinCm: true,
+            hipMaxCm: true, lengthCm: true, shoulderCm: true
+          },
+          orderBy: { size: "asc" }
+        },
+        subcategory: true, gender: true, fit: true
+      },
       orderBy: { createdAt: "desc" }
     });
     const matchingChart = brandCharts.find(chart =>
@@ -161,7 +172,10 @@ app.get("/api/products/:id", asyncRoute(async (req, res) => {
       normalize(chart.gender) === normalize(product.gender) &&
       normalize(chart.fit) === normalize(product.fit)
     );
-    if (matchingChart) sizeCharts = [matchingChart];
+    if (matchingChart) {
+      const { subcategory: _subcategory, gender: _gender, fit: _fit, ...customerChart } = matchingChart;
+      sizeCharts = [customerChart];
+    }
   }
   const { pricePaise, ...rest } = product;
   return res.json({ ...rest, sizeCharts, price: pricePaise / 100, currency: "INR" });
