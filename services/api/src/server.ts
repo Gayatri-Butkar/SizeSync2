@@ -125,7 +125,7 @@ app.get("/api/products", asyncRoute(async (req, res) => {
     include: {
       brand: { select: { name: true } },
       variants: { where: { isActive: true, stock: { gt: 0 } }, select: { id: true, size: true, stock: true } },
-      sizeCharts: { where: { chartType: "BODY", status: { in: ["DRAFT", "VERIFIED"] } }, select: { id: true, chartType: true } }
+      sizeCharts: { where: { chartType: "BODY", status: "VERIFIED" }, select: { id: true, chartType: true } }
     },
     orderBy: { createdAt: "desc" }
   });
@@ -327,7 +327,7 @@ app.post("/api/admin/products", requireAuth, requireAdmin, asyncRoute(async (req
       subcategory: d.subcategory, gender: d.gender, fit: d.fit, pricePaise: Math.round(d.price * 100),
       imageUrl: d.imageUrl, brandId: brand.id,
       variants: { create: d.variants.map(v => ({ size: v.size, stock: v.stock, sku: d.slug + "-" + v.size.toLowerCase().replace(/[^a-z0-9]+/g, "-") })) },
-      ...(d.bodyChart ? { sizeCharts: { create: { name: d.bodyChart.name, chartType: "BODY", status: "VERIFIED", verifiedAt: new Date(), sourceNote: d.bodyChart.sourceNote, category: d.category, subcategory: d.subcategory, gender: d.gender, fit: d.fit, brandId: brand.id, rows: { create: d.bodyChart.rows } } } } : {})
+      ...(d.bodyChart ? { sizeCharts: { create: { name: d.bodyChart.name, chartType: "BODY", status: "DRAFT", verifiedAt: null, sourceNote: d.bodyChart.sourceNote, category: d.category, subcategory: d.subcategory, gender: d.gender, fit: d.fit, brandId: brand.id, rows: { create: d.bodyChart.rows } } } } : {})
     },
     include: { brand: true, variants: true, sizeCharts: { include: { rows: true } } }
   });
@@ -433,7 +433,7 @@ app.post("/api/admin/products/:id/charts", requireAuth, requireAdmin, asyncRoute
     data: {
       name: parsed.data.name, chartType: parsed.data.chartType, sourceNote: parsed.data.sourceNote,
       category: product.category, subcategory: product.subcategory, gender: product.gender,
-      fit: product.fit, brandId: product.brandId, productId: product.id, status: "VERIFIED", verifiedAt: new Date(),
+      fit: product.fit, brandId: product.brandId, productId: product.id, status: "DRAFT", verifiedAt: null,
       rows: { create: parsed.data.rows }
     }, include: { rows: true }
   });
@@ -460,7 +460,7 @@ app.post("/api/sizing/recommend", requireAuth, asyncRoute(async (req, res) => {
   if (measurement.category !== product.category) return res.status(400).json({ error: "Measurement category does not match this product" });
   const charts = await prisma.sizeChart.findMany({
     where: {
-      chartType: "BODY", status: { in: ["DRAFT", "VERIFIED"] }, category: product.category,
+      chartType: "BODY", status: "VERIFIED", category: product.category,
       subcategory: product.subcategory, gender: product.gender, fit: product.fit,
       OR: [{ productId: product.id }, { productId: null, brandId: product.brandId }]
     },
