@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { useAppTheme } from "../lib/theme";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { Link, router } from "expo-router";
 import { api, saveToken } from "../lib/api";
 
 export default function RegisterScreen() {
+ const { isDark } = useAppTheme();
  const [name,setName]=useState(""); const [email,setEmail]=useState(""); const [phone,setPhone]=useState(""); const [password,setPassword]=useState(""); const [busy,setBusy]=useState(false); const [error,setError]=useState(""); const [showPassword,setShowPassword]=useState(false);
  async function submit(){
   if(!name.trim()||!email.trim()||password.length<8){setError("Add your name, email and a password with at least 8 characters.");return;}
@@ -11,7 +13,7 @@ export default function RegisterScreen() {
   try {const data=await api<{token:string}>("/api/auth/register",{method:"POST",body:JSON.stringify({name:name.trim(),email:email.trim().toLowerCase(),phone:phone||undefined,password})},false);await saveToken(data.token);router.replace("/profile");}
   catch(e){setError(e instanceof Error?e.message:"Unable to create account");}finally{setBusy(false);}
  }
- return <ScrollView style={s.page} contentContainerStyle={s.outer} keyboardShouldPersistTaps="handled"><View style={s.card}>
+ return <ScrollView style={[s.page,isDark&&s.pageDark]} contentContainerStyle={s.outer} keyboardShouldPersistTaps="handled"><View style={s.card}>
   <View style={s.visual}><Text style={s.visualEyebrow}>WELCOME TO YOUR NEW FIT ERA</Text><Text style={s.visualTitle}>Find your fit.{ "\n" }Own your style.</Text><Text style={s.visualCopy}>A little less guessing. A lot more you.</Text><View style={s.bubble}><Text style={s.bubbleText}>SIZE IS JUST A DETAIL.</Text></View></View>
   <View style={s.form}><Text style={s.brand}>SIZESYNC / CREATE ACCOUNT</Text><Text style={s.title}>Let's get you in</Text><Text style={s.sub}>Create an account to save your measurements, wishlist and orders.</Text>
    <Text style={s.label}>FULL NAME</Text><TextInput style={s.input} value={name} onChangeText={setName} placeholder="Your name" placeholderTextColor="#A19EAD"/>
@@ -24,8 +26,7 @@ export default function RegisterScreen() {
    <Link href="/" asChild><Text style={s.back}>← Back to shopping</Text></Link>
   </View></View></ScrollView>;
 }
-const s=StyleSheet.create({
- page:{flex:1,backgroundColor:"#FFFFFF"},outer:{padding:22,paddingVertical:40,alignItems:"center",justifyContent:"center",minHeight:720},
+const s=StyleSheet.create({page:{flex:1,backgroundColor:"#FFFFFF"},pageDark:{backgroundColor:"#111018"},outer:{padding:22,paddingVertical:40,alignItems:"center",justifyContent:"center",minHeight:720},
  card:{width:"100%",maxWidth:980,backgroundColor:"#FFFFFF",borderRadius:25,overflow:"hidden",borderWidth:1,borderColor:"#EEEAF8",shadowColor:"#292344",shadowOpacity:.08,shadowRadius:24,elevation:4},
  visual:{backgroundColor:"#7766E8",padding:30,minHeight:190,justifyContent:"center",position:"relative",overflow:"hidden"},
  visualEyebrow:{fontSize:9,letterSpacing:2,fontWeight:"900",color:"#E5E0FF"},visualTitle:{fontSize:38,lineHeight:40,fontWeight:"900",letterSpacing:-2,color:"#FFFFFF",marginTop:11},visualCopy:{fontSize:13,color:"#EAE7FF",marginTop:8},bubble:{position:"absolute",right:22,bottom:22,backgroundColor:"#B7F34A",padding:11,borderRadius:18,transform:[{rotate:"6deg"}]},bubbleText:{fontSize:8,fontWeight:"900",letterSpacing:.8,color:"#17151F"},
