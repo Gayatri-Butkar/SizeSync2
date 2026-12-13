@@ -105,6 +105,10 @@ try {
 
   result = await call("/api/admin/products", {}, adminToken);
   assert.equal(result.response.status, 200);
+  result = await call("/api/admin/analytics", {}, adminToken);
+  assert.equal(result.response.status, 200);
+  assert.ok(Array.isArray(result.data.dailyOrders));
+  assert.ok(Array.isArray(result.data.topProducts));
 
   result = await call("/api/admin/products", { method: "POST", body: JSON.stringify({
     name: "Smoke Test Tee", slug: "smoke-test-tee-" + Date.now(),
