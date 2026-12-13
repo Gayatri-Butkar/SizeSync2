@@ -8,7 +8,7 @@ const categories = [
 ];
 
 export default function HomeScreen() {
-  const router = useRouter();
+  const router: ReturnType<typeof useRouter> = useRouter();
   const { isDark } = useAppTheme();
   const { width } = useWindowDimensions();
   const wide = width >= 760;
