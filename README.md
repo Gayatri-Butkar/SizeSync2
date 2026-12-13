@@ -53,7 +53,7 @@ In a second terminal:
 npm run dev:mobile -- --web --clear
 ```
 
-See [Local setup and end-to-end test guide](docs/LOCAL_TESTING.md) and [Architecture notes](docs/ARCHITECTURE.md).
+See the [deployment guide](docs/DEPLOYMENT.md), [Local setup and end-to-end test guide](docs/LOCAL_TESTING.md) and [Architecture notes](docs/ARCHITECTURE.md).
 
 ## Current limitations
 
