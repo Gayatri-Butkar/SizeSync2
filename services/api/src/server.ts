@@ -357,6 +357,50 @@ app.get("/api/admin/orders", requireAuth, requireAdmin, asyncRoute(async (_req, 
   const orders = await prisma.order.findMany({ include: { user: { select: { name: true, email: true, phone: true } }, items: true }, orderBy: { createdAt: "desc" } });
   return res.json({ items: orders.map(order => ({ ...order, total: order.totalPaise / 100, currency: "INR" })) });
 }));
+
+app.get("/api/admin/analytics", requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
+  const [orders, products, variants] = await Promise.all([
+    prisma.order.findMany({
+      select: { id: true, status: true, totalPaise: true, createdAt: true, items: { select: { productName: true, quantity: true } } },
+      orderBy: { createdAt: "desc" }
+    }),
+    prisma.product.findMany({ where: { isActive: true }, select: { id: true } }),
+    prisma.productVariant.findMany({ where: { isActive: true }, select: { size: true, stock: true, product: { select: { name: true } } } })
+  ]);
+  const today = new Date();
+  const dayKeys = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - (6 - index)));
+    return date.toISOString().slice(0, 10);
+  });
+  const dailyCounts = new Map(dayKeys.map(key => [key, 0]));
+  const statuses = ["PENDING", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "CANCELLED"];
+  const statusCounts = new Map(statuses.map(status => [status, 0]));
+  const productUnits = new Map<string, number>();
+  let orderValuePaise = 0;
+  for (const order of orders) {
+    const key = order.createdAt.toISOString().slice(0, 10);
+    if (dailyCounts.has(key)) dailyCounts.set(key, (dailyCounts.get(key) ?? 0) + 1);
+    statusCounts.set(order.status, (statusCounts.get(order.status) ?? 0) + 1);
+    if (order.status !== "CANCELLED") orderValuePaise += order.totalPaise;
+    if (order.status !== "CANCELLED") {
+      for (const item of order.items) productUnits.set(item.productName, (productUnits.get(item.productName) ?? 0) + item.quantity);
+    }
+  }
+  const lowStock = variants.filter(variant => variant.stock <= 5);
+  return res.json({
+    summary: {
+      totalOrders: orders.length,
+      orderValuePaise,
+      activeProducts: products.length,
+      lowStockVariants: lowStock.length,
+      unpaidOrders: orders.length
+    },
+    dailyOrders: dayKeys.map(date => ({ date, label: date.slice(5), orders: dailyCounts.get(date) ?? 0 })),
+    orderStatuses: statuses.map(status => ({ status, count: statusCounts.get(status) ?? 0 })),
+    topProducts: [...productUnits.entries()].map(([name, quantity]) => ({ name, quantity })).sort((a, b) => b.quantity - a.quantity).slice(0, 5),
+    lowStockItems: lowStock.slice(0, 8).map(variant => ({ product: variant.product.name, size: variant.size, stock: variant.stock }))
+  });
+}));
 app.patch("/api/admin/orders/:id/status", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
   const parsed = z.object({ status: z.enum(["PENDING", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "CANCELLED"]) }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid order status" });
