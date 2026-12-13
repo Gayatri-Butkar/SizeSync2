@@ -119,7 +119,7 @@ try {
 
   result = await call("/api/admin/products/" + adminProduct.id + "/charts", { method: "POST", body: JSON.stringify({
     name: "Smoke BODY chart", chartType: "BODY", sourceNote: "Verified test fixture source",
-    rows: [{ size: "S", chestCm: 88 }, { size: "M", chestCm: 96 }, { size: "L", chestCm: 104 }]
+    rows: [{ size: "S", chestMinCm: 84, chestMaxCm: 90 }, { size: "M", chestMinCm: 91, chestMaxCm: 100 }, { size: "L", chestMinCm: 101, chestMaxCm: 110 }]
   }) }, adminToken);
   assert.equal(result.response.status, 201, JSON.stringify(result.data));
   const chartId = result.data.chart.id;
