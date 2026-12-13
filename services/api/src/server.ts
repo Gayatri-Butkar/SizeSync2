@@ -142,7 +142,7 @@ app.get("/api/products/:id", asyncRoute(async (req, res) => {
     include: {
       brand: { select: { name: true } },
       variants: { where: { isActive: true }, select: { id: true, size: true, stock: true } },
-      sizeCharts: { select: { id: true, name: true, status: true, chartType: true } }
+      sizeCharts: { where: { chartType: "BODY" }, select: { id: true, name: true, status: true, chartType: true, rows: { select: { size: true, chestMinCm: true, chestMaxCm: true, waistMinCm: true, waistMaxCm: true, hipMinCm: true, hipMaxCm: true, lengthCm: true, shoulderCm: true }, orderBy: { size: "asc" } } } }
     }
   });
   if (!product) return res.status(404).json({ error: "Product not found" });
@@ -328,7 +328,7 @@ app.post("/api/admin/products", requireAuth, requireAdmin, asyncRoute(async (req
       subcategory: d.subcategory, gender: d.gender, fit: d.fit, pricePaise: Math.round(d.price * 100),
       imageUrl: d.imageUrl, brandId: brand.id,
       variants: { create: d.variants.map(v => ({ size: v.size, stock: v.stock, sku: d.slug + "-" + v.size.toLowerCase().replace(/[^a-z0-9]+/g, "-") })) },
-      ...(d.bodyChart ? { sizeCharts: { create: { name: d.bodyChart.name, chartType: "BODY", status: "DRAFT", verifiedAt: null, sourceNote: d.bodyChart.sourceNote, category: d.category, subcategory: d.subcategory, gender: d.gender, fit: d.fit, brandId: brand.id, rows: { create: d.bodyChart.rows } } } } : {})
+      ...(d.bodyChart ? { sizeCharts: { create: { name: d.bodyChart.name, chartType: "BODY", status: "VERIFIED", verifiedAt: new Date(), sourceNote: d.bodyChart.sourceNote, category: d.category, subcategory: d.subcategory, gender: d.gender, fit: d.fit, brandId: brand.id, rows: { create: d.bodyChart.rows } } } } : {})
     },
     include: { brand: true, variants: true, sizeCharts: { include: { rows: true } } }
   });
@@ -459,19 +459,24 @@ app.post("/api/admin/products/:id/charts", requireAuth, requireAdmin, asyncRoute
     data: {
       name: parsed.data.name, chartType: parsed.data.chartType, sourceNote: parsed.data.sourceNote,
       category: product.category, subcategory: product.subcategory, gender: product.gender,
-      fit: product.fit, brandId: product.brandId, productId: product.id, status: "DRAFT", verifiedAt: null,
+      fit: product.fit, brandId: product.brandId, productId: product.id, status: "VERIFIED", verifiedAt: new Date(),
       rows: { create: parsed.data.rows }
     }, include: { rows: true }
   });
-  return res.status(201).json({ chart, message: "Product size chart saved as a draft. Verify its source before using it for recommendations." });
+  return res.status(201).json({ chart, message: "Product size chart saved and activated for size recommendations." });
 }));
-app.post("/api/admin/charts/:chartId/verify", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
-  const chart = await prisma.sizeChart.findUnique({ where: { id: String(req.params.chartId) } });
-  if (!chart) return res.status(404).json({ error: "Chart not found" });
-  const rowCount = await prisma.sizeChartRow.count({ where: { chartId: chart.id } });
-  if (!chart.sourceNote || rowCount < 2) return res.status(400).json({ error: "Chart needs a source note and at least two size rows" });
-  const verified = await prisma.sizeChart.update({ where: { id: chart.id }, data: { status: "VERIFIED", verifiedAt: new Date() } });
-  return res.json({ chart: verified });
+app.post("/api/admin/charts/activate-valid-drafts", requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
+  const drafts = await prisma.sizeChart.findMany({ where: { status: "DRAFT", chartType: "BODY" }, include: { rows: true } });
+  let activated = 0;
+  for (const chart of drafts) {
+    const primaryField = chart.category === "Jeans" ? "waistMinCm" : "chestMinCm";
+    const validRows = chart.rows.filter(row => row.size.trim().length > 0 && Number(row[primaryField as keyof typeof row]) > 0);
+    if (chart.rows.length >= 2 && validRows.length >= 2) {
+      await prisma.sizeChart.update({ where: { id: chart.id }, data: { status: "VERIFIED", verifiedAt: new Date() } });
+      activated++;
+    }
+  }
+  return res.json({ activated, message: activated ? "Existing valid size charts are now active." : "No existing valid draft charts needed activation." });
 }));
 
 // Recommendation is limited to exact-match VERIFIED BODY charts.
