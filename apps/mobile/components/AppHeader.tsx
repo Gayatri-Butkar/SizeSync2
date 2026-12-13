@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { router, usePathname } from "expo-router";
-import { api, clearToken, getToken } from "../lib/api";
+import { api, clearToken, getToken } from "../lib/api";\nimport { useAppTheme } from "../lib/theme";
 
 type User = { name: string; role: string };
 const links = [{ label: "HOME", path: "/" }, { label: "SHOP", path: "/shop" }, { label: "FIT PROFILE", path: "/measurements" }, { label: "SAVED", path: "/wishlist" }, { label: "BAG", path: "/cart" }, { label: "ACCOUNT", path: "/profile" }];
 
 export default function AppHeader() {
-  const pathname = usePathname();
+  const pathname = usePathname();\n  const { isDark, toggle } = useAppTheme();
   const [user, setUser] = useState<User | null>(null);
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => {
@@ -27,7 +27,7 @@ export default function AppHeader() {
   return <View style={s.wrap}>
     <View style={s.top}>
       <TouchableOpacity onPress={() => router.push("/")}><Text style={s.logo}>size<Text style={s.logoAccent}>sync</Text><Text style={s.period}>.</Text></Text><Text style={s.tagline}>YOUR FIT. YOUR RULES.</Text></TouchableOpacity>
-      <View style={s.accountActions}>
+      <View style={s.accountActions}><TouchableOpacity onPress={()=>void toggle()} style={[s.themeButton,isDark&&s.themeButtonDark]}><Text style={[s.themeText,isDark&&s.themeTextDark]}>{isDark?"☀":"☾"}</Text></TouchableOpacity>
         {signedIn ? <><Text style={s.hello}>HI, {(user?.name ?? "THERE").split(" ")[0].toUpperCase()}</Text><TouchableOpacity onPress={logout} style={s.logout}><Text style={s.logoutText}>LOG OUT ↗</Text></TouchableOpacity></> : <><TouchableOpacity onPress={() => router.push("/login")}><Text style={s.signIn}>SIGN IN</Text></TouchableOpacity><TouchableOpacity onPress={() => router.push("/register")} style={s.join}><Text style={s.joinText}>JOIN SIZESYNC</Text></TouchableOpacity></>}
       </View>
     </View>
@@ -43,7 +43,7 @@ const s = StyleSheet.create({
   top:{maxWidth:1500,width:"100%",alignSelf:"center",minHeight:58,flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12},
   logo:{fontSize:29,fontWeight:"900",letterSpacing:-1.8,color:"#17151F"},logoAccent:{color:"#7665E8"},period:{color:"#B7F34A"},
   tagline:{fontSize:7,fontWeight:"900",letterSpacing:1.8,color:"#858292",marginTop:-1},
-  accountActions:{flexDirection:"row",alignItems:"center",gap:12},hello:{fontSize:9,fontWeight:"900",letterSpacing:1,color:"#777386"},
+  accountActions:{flexDirection:"row",alignItems:"center",gap:12},themeButton:{width:34,height:34,borderRadius:17,backgroundColor:"#F0EDFF",alignItems:"center",justifyContent:"center"},themeButtonDark:{backgroundColor:"#302C40"},themeText:{fontSize:18,fontWeight:"900",color:"#6252C8"},themeTextDark:{color:"#D7D0FF"},hello:{fontSize:9,fontWeight:"900",letterSpacing:1,color:"#777386"},
   logout:{backgroundColor:"#F1EEFF",paddingVertical:10,paddingHorizontal:13,borderRadius:20},logoutText:{fontSize:9,fontWeight:"900",letterSpacing:.7,color:"#5F50C8"},
   signIn:{fontSize:10,fontWeight:"900",color:"#282535",letterSpacing:1},join:{backgroundColor:"#B7F34A",paddingVertical:10,paddingHorizontal:14,borderRadius:20},joinText:{fontSize:9,fontWeight:"900",letterSpacing:.7,color:"#191824"},
   nav:{maxWidth:1500,width:"100%",alignSelf:"center",gap:5,paddingTop:7,paddingBottom:9},
