@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { router, usePathname } from "expo-router";
-import { api, clearToken, getToken } from "../lib/api";\nimport { useAppTheme } from "../lib/theme";
+import { api, clearToken, getToken } from "../lib/api";
+import { useAppTheme } from "../lib/theme";
 
 type User = { name: string; role: string };
 const links = [{ label: "HOME", path: "/" }, { label: "SHOP", path: "/shop" }, { label: "FIT PROFILE", path: "/measurements" }, { label: "SAVED", path: "/wishlist" }, { label: "BAG", path: "/cart" }, { label: "ACCOUNT", path: "/profile" }];
 
 export default function AppHeader() {
-  const pathname = usePathname();\n  const { isDark, toggle } = useAppTheme();
+  const pathname = usePathname();
+  const { isDark, toggle } = useAppTheme();
   const [user, setUser] = useState<User | null>(null);
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => {
