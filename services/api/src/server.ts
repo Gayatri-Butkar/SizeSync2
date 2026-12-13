@@ -13,7 +13,8 @@ import { randomUUID } from "node:crypto";
 const app = express();
 const prisma = new PrismaClient();
 const port = Number(process.env.PORT ?? 4000);
-const JWT_SECRET = process.env.JWT_SECRET ?? "local-development-secret-change-before-deploy";
+const JWT_SECRET = process.env.JWT_SECRET ?? (process.env.NODE_ENV === "production" ? "" : "local-development-secret-change-before-deploy");
+if (!JWT_SECRET) throw new Error("JWT_SECRET must be set to a strong random value in production.");
 type AuthedRequest = Request & { userId?: string };
 const asyncRoute = (fn: (req: AuthedRequest, res: Response, next: NextFunction) => Promise<unknown>) =>
   (req: Request, res: Response, next: NextFunction): void => { void Promise.resolve(fn(req as AuthedRequest, res, next)).catch(next); };
@@ -21,7 +22,7 @@ const asyncRoute = (fn: (req: AuthedRequest, res: Response, next: NextFunction) 
 app.use(helmet());
 app.use(cors());
 app.use(express.json({ limit: "10mb" }));
-const uploadDirectory = join(process.cwd(), "uploads");
+const uploadDirectory = process.env.UPLOAD_DIR ?? join(process.cwd(), "uploads");
 app.use("/uploads", express.static(uploadDirectory));
 
 function authenticate(req: AuthedRequest, res: Response, next: NextFunction) {
