@@ -316,7 +316,7 @@ app.post("/api/admin/products", requireAuth, requireAdmin, asyncRoute(async (req
     fit: z.string().trim().min(2).max(80), price: z.number().positive().max(100000),
     brand: z.string().trim().min(2).max(80), imageUrl: z.string().url().optional(),
     variants: z.array(z.object({ size: z.string().trim().min(1).max(20), stock: z.number().int().min(0).max(10000) })).min(1).max(30),
-    bodyChart: z.object({ name: z.string().trim().min(2).max(120), sourceNote: z.string().trim().max(500).optional(), rows: z.array(z.object({ size: z.string().trim().min(1), chestCm: z.number().positive().optional(), waistCm: z.number().positive().optional(), hipCm: z.number().positive().optional() })).min(2).max(30) }).optional()
+    bodyChart: z.object({ name: z.string().trim().min(2).max(120), sourceNote: z.string().trim().max(500).optional(), rows: z.array(z.object({ size: z.string().trim().min(1), chestMinCm: z.number().positive().optional(), chestMaxCm: z.number().positive().optional(), waistMinCm: z.number().positive().optional(), waistMaxCm: z.number().positive().optional(), hipMinCm: z.number().positive().optional(), hipMaxCm: z.number().positive().optional() }).refine(r => (r.chestMinCm == null) === (r.chestMaxCm == null) && (r.waistMinCm == null) === (r.waistMaxCm == null) && (r.hipMinCm == null) === (r.hipMaxCm == null) && (r.chestMinCm == null || r.chestMinCm <= r.chestMaxCm!) && (r.waistMinCm == null || r.waistMinCm <= r.waistMaxCm!) && (r.hipMinCm == null || r.hipMinCm <= r.hipMaxCm!))).min(2).max(30) }).optional()
   }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid product details", details: parsed.error.flatten() });
   const d = parsed.data;
@@ -380,7 +380,7 @@ app.post("/api/admin/products/:id/charts", requireAuth, requireAdmin, asyncRoute
   const parsed = z.object({
     name: z.string().trim().min(2).max(120), chartType: z.enum(["BODY", "GARMENT"]),
     sourceNote: z.string().trim().max(500).optional(),
-    rows: z.array(z.object({ size: z.string().trim().min(1), chestCm: z.number().positive().optional(), waistCm: z.number().positive().optional(), hipCm: z.number().positive().optional(), lengthCm: z.number().positive().optional(), shoulderCm: z.number().positive().optional() })).min(2).max(30)
+    rows: z.array(z.object({ size: z.string().trim().min(1), chestMinCm: z.number().positive().optional(), chestMaxCm: z.number().positive().optional(), waistMinCm: z.number().positive().optional(), waistMaxCm: z.number().positive().optional(), hipMinCm: z.number().positive().optional(), hipMaxCm: z.number().positive().optional(), lengthCm: z.number().positive().optional(), shoulderCm: z.number().positive().optional() }).refine(r => (r.chestMinCm == null) === (r.chestMaxCm == null) && (r.waistMinCm == null) === (r.waistMaxCm == null) && (r.hipMinCm == null) === (r.hipMaxCm == null) && (r.chestMinCm == null || r.chestMinCm <= r.chestMaxCm!) && (r.waistMinCm == null || r.waistMinCm <= r.waistMaxCm!) && (r.hipMinCm == null || r.hipMinCm <= r.hipMaxCm!))).min(2).max(30)
   }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Enter at least two valid size rows and a source note", details: parsed.error.flatten() });
   const product = await prisma.product.findUnique({ where: { id: String(req.params.id) } });
@@ -429,8 +429,20 @@ app.post("/api/sizing/recommend", requireAuth, asyncRoute(async (req, res) => {
   const supplied = keys.filter(key => measurement[key] != null);
   const primary: "chestCm" | "waistCm" = product.category === "T-shirts" ? "chestCm" : "waistCm";
   if (measurement[primary] == null) return res.status(422).json({ recommendation: null, reason: product.category === "T-shirts" ? "Save your chest measurement first." : "Save your waist measurement first." });
-  const candidates = chart.rows.filter(row => row[primary] != null && supplied.every(key => row[key] == null || row[key]! >= measurement[key]!)).sort((a,b) => a[primary]! - b[primary]!);
-  if (!candidates.length) return res.status(422).json({ recommendation: null, reason: "Your saved measurements are outside the available product size-chart range." });
+  const rangeFor = (row: any, key: "chestCm" | "waistCm" | "hipCm") => {
+    const prefix = key.replace("Cm", "");
+    const min = row[prefix + "MinCm"] ?? row[key];
+    const max = row[prefix + "MaxCm"] ?? row[key];
+    return min == null || max == null ? null : { min, max };
+  };
+  const candidates = chart.rows.filter(row => supplied.every(key => {
+    const range = rangeFor(row, key);
+    return range != null && measurement[key]! >= range.min && measurement[key]! <= range.max;
+  })).sort((a,b) => {
+    const ar = rangeFor(a, primary); const br = rangeFor(b, primary);
+    return (ar?.max ?? Number.POSITIVE_INFINITY) - (br?.max ?? Number.POSITIVE_INFINITY);
+  });
+  if (!candidates.length) return res.status(422).json({ recommendation: null, reason: "Your saved measurements do not fit within any size range in this product chart. Check the measurements and the brand chart." });
   const row = candidates[0];
   return res.json({ recommendation: { size: row.size, chartId: chart.id, chartName: chart.name }, basis: { measurements: supplied.map(key => ({ type: key, value: measurement[key], unit: "cm" })) }, explanation: "Selected the smallest product size that accommodates your available body measurements. Check the brand's fit guidance before ordering." });
 }));
