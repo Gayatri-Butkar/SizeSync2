@@ -48,8 +48,8 @@ export default function AdminScreen(){
     chartRows.push(parsedRow);
    }
    if(chartRows.length<2){setMessage("Add at least two size rows (for example S and M) before saving.");return;}
-   const primaryKey=category==="T-shirts"?"chestCm":"waistCm";
-   if(chartRows.filter(r=>r[primaryKey]!==undefined).length<2){setMessage(category==="T-shirts"?"Enter a chest measurement for at least two sizes.":"Enter a waist measurement for at least two sizes.");return;}
+   const primaryKey=category==="T-shirts"?"chestMinCm":"waistMinCm";
+   if(chartRows.filter(r=>(r as any)[primaryKey]!==undefined).length<2){setMessage(category==="T-shirts"?"Enter a chest measurement for at least two sizes.":"Enter a waist measurement for at least two sizes.");return;}
    const variantNames=new Set(variantSizes.map(v=>v.toLowerCase()));
    if(chartRows.some(r=>!variantNames.has(r.size.toLowerCase()))){setMessage("Each size-chart row must use a size also listed in Sizes, comma separated.");return;}
    const chartNames=chartRows.map(r=>r.size.toLowerCase());
