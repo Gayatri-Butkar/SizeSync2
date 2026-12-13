@@ -437,7 +437,7 @@ app.post("/api/admin/products/:id/charts", requireAuth, requireAdmin, asyncRoute
       rows: { create: parsed.data.rows }
     }, include: { rows: true }
   });
-  return res.status(201).json({ chart, message: "Product size chart saved and ready for recommendations." });
+  return res.status(201).json({ chart, message: "Product size chart saved as a draft. Verify its source before using it for recommendations." });
 }));
 app.post("/api/admin/charts/:chartId/verify", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
   const chart = await prisma.sizeChart.findUnique({ where: { id: String(req.params.chartId) } });
