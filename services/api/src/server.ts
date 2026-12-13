@@ -358,6 +358,17 @@ app.get("/api/admin/orders", requireAuth, requireAdmin, asyncRoute(async (_req, 
   return res.json({ items: orders.map(order => ({ ...order, total: order.totalPaise / 100, currency: "INR" })) });
 }));
 
+app.get("/api/admin/customers", requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
+  const items = await prisma.user.findMany({
+    select: {
+      id: true, name: true, email: true, phone: true, role: true, createdAt: true,
+      _count: { select: { orders: true, wishlistItems: true } }
+    },
+    orderBy: { createdAt: "desc" }
+  });
+  return res.json({ items: items.map(({ _count, ...user }) => ({ ...user, orderCount: _count.orders, savedItems: _count.wishlistItems })) });
+}));
+
 app.get("/api/admin/analytics", requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
   const [orders, products, variants] = await Promise.all([
     prisma.order.findMany({
