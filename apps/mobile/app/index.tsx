@@ -46,7 +46,7 @@ export default function HomeScreen() {
 }
 
 const s=StyleSheet.create({
- page:{flex:1,backgroundColor:"#FFFFFF"},content:{paddingHorizontal:"5%",paddingTop:22,paddingBottom:50,width:"100%",maxWidth:1500,alignSelf:"center"},
+ page:{flex:1,backgroundColor:"#FFFFFF"},pageDark:{backgroundColor:"#111018"},content:{paddingHorizontal:"5%",paddingTop:22,paddingBottom:50,width:"100%",maxWidth:1500,alignSelf:"center"},
  topbar:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",paddingVertical:12,marginBottom:26,flexWrap:"wrap",gap:18},
  logo:{fontSize:32,fontWeight:"900",letterSpacing:-2,color:"#171717"},tagline:{fontSize:8,letterSpacing:2.2,fontWeight:"900",color:"#77766E",marginTop:1},
  topActions:{flexDirection:"row",alignItems:"center",gap:18},nav:{fontSize:10,letterSpacing:1,fontWeight:"900",color:"#222"},bag:{backgroundColor:"#D9FF52",paddingVertical:12,paddingHorizontal:18,borderRadius:30},bagText:{fontSize:10,letterSpacing:1,fontWeight:"900",color:"#171717"},
