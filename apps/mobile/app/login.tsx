@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { useAppTheme } from "../lib/theme";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { Link, router } from "expo-router";
 import { api, saveToken } from "../lib/api";
 
 export default function LoginScreen() {
+ const { isDark } = useAppTheme();
  const [email,setEmail]=useState(""); const [password,setPassword]=useState(""); const [busy,setBusy]=useState(false); const [error,setError]=useState(""); const [showPassword,setShowPassword]=useState(false);
  async function submit(){
   if(!email.trim()||!password){setError("Enter your email and password to continue.");return;}
@@ -11,7 +13,7 @@ export default function LoginScreen() {
   try { const data=await api<{token:string}>("/api/auth/login",{method:"POST",body:JSON.stringify({email:email.trim().toLowerCase(),password})},false); await saveToken(data.token); router.replace("/profile"); }
   catch(e){setError(e instanceof Error?e.message:"Unable to sign in");} finally{setBusy(false);}
  }
- return <ScrollView style={s.page} contentContainerStyle={s.outer} keyboardShouldPersistTaps="handled"><View style={s.card}>
+ return <ScrollView style={[s.page,isDark&&s.pageDark]} contentContainerStyle={s.outer} keyboardShouldPersistTaps="handled"><View style={s.card}>
   <View style={s.visual}><Text style={s.visualEyebrow}>GOOD TO HAVE YOU BACK</Text><Text style={s.visualTitle}>Your style.{ "\n" }Your fit.</Text><Text style={s.visualCopy}>Pick up right where you left off.</Text><View style={s.sticker}><Text style={s.stickerText}>FIT CHECK ✓</Text></View></View>
   <View style={s.form}><Text style={s.brand}>SIZESYNC / MEMBER LOGIN</Text><Text style={s.title}>Welcome back</Text><Text style={s.sub}>Sign in to access your fit profile, saved pieces and orders.</Text>
    <Text style={s.label}>EMAIL ADDRESS</Text><TextInput style={s.input} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="you@example.com" placeholderTextColor="#A19EAD"/>
@@ -22,8 +24,7 @@ export default function LoginScreen() {
    <Link href="/" asChild><Text style={s.back}>← Back to shopping</Text></Link>
   </View></View></ScrollView>;
 }
-const s=StyleSheet.create({
- page:{flex:1,backgroundColor:"#FFFFFF"},outer:{padding:22,paddingVertical:45,alignItems:"center",justifyContent:"center",minHeight:650},
+const s=StyleSheet.create({page:{flex:1,backgroundColor:"#FFFFFF"},pageDark:{backgroundColor:"#111018"},outer:{padding:22,paddingVertical:45,alignItems:"center",justifyContent:"center",minHeight:650},
  card:{width:"100%",maxWidth:980,backgroundColor:"#FFFFFF",borderRadius:25,overflow:"hidden",borderWidth:1,borderColor:"#EEEAF8",shadowColor:"#292344",shadowOpacity:.08,shadowRadius:24,elevation:4},
  visual:{backgroundColor:"#7766E8",padding:32,minHeight:210,justifyContent:"center",position:"relative",overflow:"hidden"},
  visualEyebrow:{fontSize:9,letterSpacing:2,fontWeight:"900",color:"#E5E0FF"},visualTitle:{fontSize:42,lineHeight:43,fontWeight:"900",letterSpacing:-2,color:"#FFFFFF",marginTop:12},visualCopy:{fontSize:13,color:"#EAE7FF",marginTop:9},sticker:{position:"absolute",right:24,bottom:25,backgroundColor:"#B7F34A",padding:12,borderRadius:18,transform:[{rotate:"7deg"}]},stickerText:{fontSize:9,fontWeight:"900",letterSpacing:1,color:"#17151F"},
