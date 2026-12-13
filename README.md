@@ -16,7 +16,7 @@ SizeSync is a mobile-first clothing commerce app focused on helping customers sh
 - Saved body measurements for T-shirts and jeans.
 - Cart with size variants, stock checks and quantity management.
 - Checkout creates a pending order; customer order history.
-- Admin product and variant management, manually entered size charts, chart verification and order fulfilment.
+- Admin product and variant management, manually entered size charts with explicit verification, order fulfilment and an analytics dashboard (orders, unpaid order value, product units and low-stock sizes).
 - Camera Fit Lab: capture a flat-lay garment photo, calibrate against a known physical reference and estimate one garment dimension using manually selected points.
 
 ## Sizing safety
