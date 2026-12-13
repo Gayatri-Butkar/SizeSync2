@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import { useAppTheme } from "../lib/theme";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { Link, router } from "expo-router";
 import { api, clearToken } from "../lib/api";
 type User={id:string;name:string;email:string;phone?:string|null;role:string};
 const shortcuts=[{title:"My orders",copy:"Track purchases and delivery updates.",path:"/orders",symbol:"↗"},{title:"My measurements",copy:"Keep your fit details up to date.",path:"/measurements",symbol:"✳"},{title:"Saved pieces",copy:"Your wishlist, all in one place.",path:"/wishlist",symbol:"♡"},{title:"Shopping bag",copy:"Review your picks before checkout.",path:"/cart",symbol:"＋"},{title:"Camera fit lab",copy:"Measure a flat-lay garment with a reference.",path:"/camera",symbol:"◎"}];
 export default function ProfileScreen(){
+ const { isDark } = useAppTheme();
  const [user,setUser]=useState<User|null>(null);const [name,setName]=useState("");const [phone,setPhone]=useState("");const [error,setError]=useState("");const [message,setMessage]=useState("");const [busy,setBusy]=useState(true);
  async function load(){try{const d=await api<{user:User}>("/api/auth/me");setUser(d.user);setName(d.user.name);setPhone(d.user.phone??"");}catch(e){setError(e instanceof Error?e.message:"Sign in required");}finally{setBusy(false);}}
  useEffect(()=>{void load();},[]);
@@ -12,7 +14,7 @@ export default function ProfileScreen(){
  async function logout(){try{await api("/api/auth/logout",{method:"POST"});}catch{}await clearToken();router.replace("/");}
  if(busy)return <View style={s.center}><ActivityIndicator size="large" color="#7665E8"/></View>;
  if(!user)return <View style={s.guest}><Text style={s.eyebrow}>SIZESYNC / ACCOUNT</Text><Text style={s.title}>Your account starts here.</Text><Text style={s.sub}>{error||"Sign in to manage your profile, measurements and orders."}</Text><TouchableOpacity style={s.primary} onPress={()=>router.push("/login")}><Text style={s.primaryText}>SIGN IN ↗</Text></TouchableOpacity><TouchableOpacity style={s.secondary} onPress={()=>router.push("/register")}><Text style={s.secondaryText}>CREATE AN ACCOUNT</Text></TouchableOpacity></View>;
- return <ScrollView style={s.page} contentContainerStyle={s.content}>
+ return <ScrollView style={[s.page,isDark&&s.pageDark]} contentContainerStyle={s.content}>
   <Text style={s.eyebrow}>SIZESYNC / YOUR SPACE</Text><View style={s.hero}><View style={s.avatar}><Text style={s.avatarText}>{(user.name||"S").trim().charAt(0).toUpperCase()}</Text></View><View style={{flex:1}}><Text style={s.heroTitle}>Hey, {user.name.split(" ")[0]}.</Text><Text style={s.heroCopy}>Your account. Your measurements. Your fit.</Text></View><View style={s.memberPill}><Text style={s.memberText}>{user.role==="ADMIN"?"ADMIN":"MEMBER"}</Text></View></View>
   <Text style={s.sectionTitle}>Your shortcuts</Text><View style={s.grid}>{shortcuts.map(item=><TouchableOpacity key={item.path} style={s.shortcut} onPress={()=>router.push(item.path as never)}><View style={s.shortcutTop}><Text style={s.symbol}>{item.symbol}</Text><Text style={s.arrow}>↗</Text></View><Text style={s.shortcutTitle}>{item.title}</Text><Text style={s.shortcutCopy}>{item.copy}</Text></TouchableOpacity>)}</View>
   {user.role==="ADMIN"&&<TouchableOpacity style={s.adminCard} onPress={()=>router.push("/admin")}><View><Text style={s.adminEyebrow}>STORE MANAGEMENT</Text><Text style={s.adminTitle}>Admin Studio</Text><Text style={s.adminCopy}>Manage products, size charts, inventory and orders.</Text></View><Text style={s.adminArrow}>↗</Text></TouchableOpacity>}
@@ -20,8 +22,7 @@ export default function ProfileScreen(){
   <TouchableOpacity onPress={logout} style={s.logout}><Text style={s.logoutText}>LOG OUT OF SIZESYNC ↗</Text></TouchableOpacity>
  </ScrollView>;
 }
-const s=StyleSheet.create({
- page:{flex:1,backgroundColor:"#FFFFFF"},content:{paddingHorizontal:22,paddingTop:34,paddingBottom:65,width:"100%",maxWidth:1120,alignSelf:"center"},center:{flex:1,alignItems:"center",justifyContent:"center",backgroundColor:"#FFFFFF"},
+const s=StyleSheet.create({page:{flex:1,backgroundColor:"#FFFFFF"},pageDark:{backgroundColor:"#111018"},content:{paddingHorizontal:22,paddingTop:34,paddingBottom:65,width:"100%",maxWidth:1120,alignSelf:"center"},center:{flex:1,alignItems:"center",justifyContent:"center",backgroundColor:"#FFFFFF"},
  eyebrow:{color:"#7665E8",fontWeight:"900",letterSpacing:2,fontSize:9},hero:{backgroundColor:"#F0EDFF",borderRadius:22,padding:22,marginTop:16,flexDirection:"row",alignItems:"center",gap:13},avatar:{width:55,height:55,borderRadius:28,backgroundColor:"#B7F34A",alignItems:"center",justifyContent:"center"},avatarText:{fontSize:24,fontWeight:"900",color:"#191724"},heroTitle:{fontSize:24,fontWeight:"900",letterSpacing:-1,color:"#191724"},heroCopy:{fontSize:11,color:"#777386",marginTop:4},memberPill:{backgroundColor:"#FFFFFF",paddingVertical:8,paddingHorizontal:10,borderRadius:20},memberText:{fontSize:8,fontWeight:"900",letterSpacing:1,color:"#6554D6"},
  sectionTitle:{fontSize:21,fontWeight:"900",letterSpacing:-.6,color:"#191724",marginTop:30,marginBottom:14},grid:{flexDirection:"row",flexWrap:"wrap",gap:11},shortcut:{width:"48%",minHeight:132,backgroundColor:"#FFFFFF",borderWidth:1,borderColor:"#EAE7F3",borderRadius:16,padding:15},shortcutTop:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},symbol:{fontSize:20,color:"#7665E8",fontWeight:"900"},arrow:{fontSize:16,color:"#A19EAD"},shortcutTitle:{fontSize:14,fontWeight:"900",color:"#191724",marginTop:13},shortcutCopy:{fontSize:10,lineHeight:15,color:"#777386",marginTop:5},
  adminCard:{backgroundColor:"#191724",borderRadius:17,padding:20,marginTop:18,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},adminEyebrow:{fontSize:8,fontWeight:"900",letterSpacing:1.5,color:"#B7F34A"},adminTitle:{fontSize:20,fontWeight:"900",color:"#FFFFFF",marginTop:7},adminCopy:{fontSize:11,color:"#C9C5D8",marginTop:4},adminArrow:{fontSize:26,color:"#B7F34A"},
