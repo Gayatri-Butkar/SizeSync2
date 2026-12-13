@@ -79,4 +79,7 @@ All routes below except catalogue and health require `Authorization: Bearer <tok
 - GET `/api/orders` and GET `/api/orders/:id` — customer order history/details.
 - Checkout does not collect payment. A payment provider and verified webhook flow are a separate milestone.
 
+### Admin analytics
+- GET `/api/admin/analytics` — seven-day order trend, order status totals, top ordered products, active product count and low-stock variants. Order value is unpaid order value, not collected revenue, until a payment gateway is integrated.
+
 For production, set a long random `JWT_SECRET`, use HTTPS, add rate limiting and email verification, and review privacy/retention requirements before storing customer measurements.
