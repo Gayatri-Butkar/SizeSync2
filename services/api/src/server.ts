@@ -333,6 +333,20 @@ app.post("/api/admin/products", requireAuth, requireAdmin, asyncRoute(async (req
   });
   return res.status(201).json({ product });
 }));
+app.delete("/api/admin/products/:id", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+  const id = String(req.params.id);
+  const product = await prisma.product.findUnique({ where: { id }, select: { id: true, isActive: true } });
+  if (!product) return res.status(404).json({ error: "Product not found" });
+  if (!product.isActive) return res.json({ message: "Product is already removed from the store." });
+  // Archive instead of hard-deleting: existing order history must remain intact.
+  await prisma.$transaction([
+    prisma.product.update({ where: { id }, data: { isActive: false } }),
+    prisma.productVariant.updateMany({ where: { productId: id }, data: { isActive: false } }),
+    prisma.cartItem.deleteMany({ where: { productId: id } }),
+    prisma.wishlistItem.deleteMany({ where: { productId: id } })
+  ]);
+  return res.json({ message: "Product removed from the store. Past order records are preserved." });
+}));
 app.patch("/api/admin/products/:id", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
   const parsed = z.object({ name: z.string().trim().min(2).max(120).optional(), description: z.string().trim().min(5).max(2000).optional(), price: z.number().positive().max(100000).optional(), imageUrl: z.string().url().nullable().optional(), isActive: z.boolean().optional() }).strict().safeParse(req.body);
   if (!parsed.success || Object.keys(parsed.data ?? {}).length === 0) return res.status(400).json({ error: "Provide valid product fields" });
