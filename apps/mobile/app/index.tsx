@@ -1,5 +1,6 @@
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
+import { useAppTheme } from "../lib/theme";
 
 const categories = [
   { name: "T-shirts", tag: "YOUR EVERYDAY MAIN CHARACTER", number: "01", tone: "#D9FF52", sticker: "EASY DOES IT" },
@@ -7,11 +8,11 @@ const categories = [
 ];
 
 export default function HomeScreen() {
-  const router = useRouter();
+  const router = useRouter();\n  const { isDark } = useAppTheme();
   const { width } = useWindowDimensions();
   const wide = width >= 760;
   return (
-    <ScrollView style={s.page} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+    <ScrollView style={[s.page,isDark&&s.pageDark]} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
       <View style={[s.hero, wide && s.heroWide]}>
         <View style={s.heroMain}>
           <View style={s.pill}><View style={s.dot}/><Text style={s.kicker}>THE FIT CHECK IS IN</Text></View>
