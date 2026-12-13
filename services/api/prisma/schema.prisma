@@ -118,6 +118,12 @@ model SizeChartRow {
   chestCm    Float?
   waistCm    Float?
   hipCm      Float?
+  chestMinCm Float?
+  chestMaxCm Float?
+  waistMinCm Float?
+  waistMaxCm Float?
+  hipMinCm   Float?
+  hipMaxCm   Float?
   lengthCm   Float?
   shoulderCm Float?
   @@unique([chartId, size])
