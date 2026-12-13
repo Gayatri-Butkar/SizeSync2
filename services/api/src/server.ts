@@ -489,17 +489,24 @@ app.post("/api/sizing/recommend", requireAuth, asyncRoute(async (req, res) => {
   ]);
   if (!product || !measurement) return res.status(404).json({ error: "Product or measurement not found" });
   if (measurement.category !== product.category) return res.status(400).json({ error: "Measurement category does not match this product" });
-  const charts = await prisma.sizeChart.findMany({
-    where: {
-      chartType: "BODY", status: "VERIFIED", category: product.category,
-      subcategory: product.subcategory, gender: product.gender, fit: product.fit,
-      OR: [{ productId: product.id }, { productId: null, brandId: product.brandId }]
-    },
+  // A chart attached directly to this product is authoritative for this exact product.
+  // Do not reject it because copied compatibility metadata became stale.
+  const productChart = await prisma.sizeChart.findFirst({
+    where: { productId: product.id, chartType: "BODY", status: "VERIFIED" },
     include: { rows: true },
-    orderBy: { productId: "desc" }
+    orderBy: { createdAt: "desc" }
   });
-  const chart = charts.find(item => item.productId === product.id) ?? charts.find(item => item.productId === null);
-  if (!chart) return res.status(422).json({ recommendation: null, reason: "No compatible product size chart exists for this exact product and fit." });
+  // Brand-level charts are reusable only when every compatibility field matches.
+  const brandChart = productChart ? null : await prisma.sizeChart.findFirst({
+    where: {
+      productId: null, brandId: product.brandId, chartType: "BODY", status: "VERIFIED",
+      category: product.category, subcategory: product.subcategory,
+      gender: product.gender, fit: product.fit
+    },
+    include: { rows: true }
+  });
+  const chart = productChart ?? brandChart;
+  if (!chart) return res.status(422).json({ recommendation: null, reason: "No compatible product size chart exists for this exact product and fit. Add a verified BODY chart to this product in Admin Studio." });
   const keys = product.category === "T-shirts" ? ["chestCm", "waistCm", "hipCm"] as const : ["waistCm", "hipCm"] as const;
   const supplied = keys.filter(key => measurement[key] != null);
   const primary: "chestCm" | "waistCm" = product.category === "T-shirts" ? "chestCm" : "waistCm";
