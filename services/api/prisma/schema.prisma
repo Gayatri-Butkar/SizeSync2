@@ -134,6 +134,7 @@ model Measurement {
   userId    String
   user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   category  String
+  name      String            @default("My Fit")
   heightCm  Float
   chestCm   Float?
   waistCm   Float?
