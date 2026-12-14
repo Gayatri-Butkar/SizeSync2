@@ -6,7 +6,7 @@ import { api } from "../lib/api";
 type Measure={id:string;name:string;category:string;heightCm:number;chestCm?:number;waistCm?:number;hipCm?:number;weightKg?:number;createdAt:string};
 export default function MeasurementsScreen(){
  const { isDark } = useAppTheme();
- const [category,setCategory]=useState("T-shirts");const [height,setHeight]=useState("");const [chest,setChest]=useState("");const [waist,setWaist]=useState("");const [hip,setHip]=useState("");const [weight,setWeight]=useState("");const [items,setItems]=useState<Measure[]>([]);const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);
+ const [category,setCategory]=useState("T-shirts");const [profileName,setProfileName]=useState("");const [height,setHeight]=useState("");const [chest,setChest]=useState("");const [waist,setWaist]=useState("");const [hip,setHip]=useState("");const [weight,setWeight]=useState("");const [items,setItems]=useState<Measure[]>([]);const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);
  async function load(){try{const d=await api<{items:Measure[]}>("/api/measurements");setItems(d.items);}catch(e){setMessage(e instanceof Error?e.message:"Sign in to save measurements.");}}
  useEffect(()=>{void load();},[]);
  async function save(){setBusy(true);setMessage("");try{const body:any={category,name:profileName.trim()||"My Fit",heightCm:Number(height)};if(chest)body.chestCm=Number(chest);if(waist)body.waistCm=Number(waist);if(hip)body.hipCm=Number(hip);if(weight)body.weightKg=Number(weight);await api("/api/measurements",{method:"POST",body:JSON.stringify(body)});setMessage("Measurements saved.");await load();}catch(e){setMessage(e instanceof Error?e.message:"Could not save measurements");}finally{setBusy(false);}}
