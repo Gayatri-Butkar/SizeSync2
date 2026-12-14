@@ -99,6 +99,7 @@ app.patch("/api/profile", requireAuth, asyncRoute(async (req, res) => {
 
 // 3. Saved body measurements. These are not garment measurements.
 const measurementSchema = z.object({
+  name: z.string().trim().min(1).max(40).optional().default("My Fit"),
   heightCm: z.number().positive().max(250),
   weightKg: z.number().positive().max(400).optional(),
   chestCm: z.number().positive().max(200).optional(),
