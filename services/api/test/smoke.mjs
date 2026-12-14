@@ -133,9 +133,7 @@ try {
     rows: [{ size: "S", chestMinCm: 84, chestMaxCm: 90 }, { size: "M", chestMinCm: 91, chestMaxCm: 100 }, { size: "L", chestMinCm: 101, chestMaxCm: 110 }]
   }) }, adminToken);
   assert.equal(result.response.status, 201, JSON.stringify(result.data));
-  const chartId = result.data.chart.id;
-  result = await call("/api/admin/charts/" + chartId + "/verify", { method: "POST" }, adminToken);
-  assert.equal(result.response.status, 200);
+  assert.equal(result.data.chart.status, "VERIFIED", "New product charts should be activated when saved");
 
   result = await call("/api/measurements", { method: "POST", body: JSON.stringify({ category: "T-shirts", heightCm: 165, chestCm: 92 }) }, adminToken);
   assert.equal(result.response.status, 201);
