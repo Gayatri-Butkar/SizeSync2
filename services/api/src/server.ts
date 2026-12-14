@@ -332,6 +332,15 @@ async function markOrderPaid(orderId: string, razorpayOrderId: string, paymentId
     if (!order) throw new Error("ORDER_NOT_FOUND");
     if (order.paymentStatus === "PAID") return order;
     if (order.razorpayOrderId !== razorpayOrderId) throw new Error("PAYMENT_ORDER_MISMATCH");
+    const claimed = await tx.order.updateMany({
+      where: { id: order.id, paymentStatus: { in: ["UNPAID", "FAILED"] } },
+      data: { paymentStatus: "PROCESSING" }
+    });
+    if (claimed.count !== 1) {
+      const latest = await tx.order.findUnique({ where: { id: order.id }, include: { items: true } });
+      if (latest?.paymentStatus === "PAID") return latest;
+      throw new Error("PAYMENT_PROCESSING");
+    }
     for (const item of order.items) {
       const changed = await tx.productVariant.updateMany({
         where: { id: item.variantId, isActive: true, stock: { gte: item.quantity } },
