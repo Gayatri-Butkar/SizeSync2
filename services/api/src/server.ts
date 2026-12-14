@@ -8,7 +8,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { randomUUID } from "node:crypto";
 
 const app = express();
 const prisma = new PrismaClient();
@@ -250,13 +250,10 @@ app.delete("/api/cart/items/:itemId", requireAuth, asyncRoute(async (req, res) =
   return res.json({ message: "Item removed from cart" });
 }));
 
-// 5. Checkout creates a Razorpay order. The browser never decides the amount.
+// 5. Checkout creates an unpaid order for the clearly labelled demo QR flow.
 app.post("/api/checkout", requireAuth, asyncRoute(async (req, res) => {
   const parsed = z.object({ shippingAddress: z.string().trim().min(10).max(500) }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Enter a complete shipping address" });
-  const keyId = process.env.RAZORPAY_KEY_ID;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET;
-  if (!keyId || !keySecret) return res.status(503).json({ error: "Online payments are not configured yet. Add Razorpay test keys to the API environment." });
   const cart = await prisma.cart.findUnique({
     where: { userId: req.userId! },
     include: { items: { include: { product: true, variant: true } } }
@@ -269,21 +266,6 @@ app.post("/api/checkout", requireAuth, asyncRoute(async (req, res) => {
     }
     totalPaise += item.product.pricePaise * item.quantity;
   }
-  const receipt = "ss_" + randomUUID().replace(/-/g, "").slice(0, 32);
-  const razorpayResponse = await fetch("https://api.razorpay.com/v1/orders", {
-    method: "POST",
-    headers: {
-      Authorization: "Basic " + Buffer.from(keyId + ":" + keySecret).toString("base64"),
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({ amount: totalPaise, currency: "INR", receipt, notes: { sizesyncUserId: req.userId! } })
-  });
-  if (!razorpayResponse.ok) {
-    const detail = await razorpayResponse.text();
-    console.error("Razorpay order creation failed:", detail);
-    return res.status(502).json({ error: "Razorpay could not start checkout. Please try again." });
-  }
-  const razorpayOrder = await razorpayResponse.json() as { id: string; amount: number; currency: string };
   try {
     const order = await prisma.$transaction(async tx => {
       const freshCart = await tx.cart.findUnique({
@@ -302,7 +284,7 @@ app.post("/api/checkout", requireAuth, asyncRoute(async (req, res) => {
           userId: req.userId!,
           totalPaise,
           shippingAddress: parsed.data.shippingAddress,
-          razorpayOrderId: razorpayOrder.id,
+          paymentStatus: "UNPAID",
           items: { create: freshCart.items.map(item => ({
             productId: item.productId, variantId: item.variantId,
             productName: item.product.name, size: item.variant.size,
@@ -316,8 +298,7 @@ app.post("/api/checkout", requireAuth, asyncRoute(async (req, res) => {
     });
     return res.status(201).json({
       order: { ...order, total: order.totalPaise / 100, currency: "INR" },
-      razorpay: { keyId, orderId: razorpayOrder.id, amount: razorpayOrder.amount, currency: razorpayOrder.currency },
-      paymentStatus: "UNPAID"
+      payment: { method: "DEMO_QR", status: "UNPAID", isRealPayment: false }
     });
   } catch (error) {
     if (error instanceof Error && error.message === "STOCK_CHANGED") return res.status(409).json({ error: "Stock changed while checkout was starting. Please refresh your bag." });
@@ -326,84 +307,45 @@ app.post("/api/checkout", requireAuth, asyncRoute(async (req, res) => {
   }
 }));
 
-async function markOrderPaid(orderId: string, razorpayOrderId: string, paymentId: string) {
-  return prisma.$transaction(async tx => {
-    const order = await tx.order.findUnique({ where: { id: orderId }, include: { items: true } });
-    if (!order) throw new Error("ORDER_NOT_FOUND");
-    if (order.paymentStatus === "PAID") return order;
-    if (order.razorpayOrderId !== razorpayOrderId) throw new Error("PAYMENT_ORDER_MISMATCH");
-    const claimed = await tx.order.updateMany({
-      where: { id: order.id, paymentStatus: { in: ["UNPAID", "FAILED"] } },
-      data: { paymentStatus: "PROCESSING" }
-    });
-    if (claimed.count !== 1) {
-      const latest = await tx.order.findUnique({ where: { id: order.id }, include: { items: true } });
-      if (latest?.paymentStatus === "PAID") return latest;
-      throw new Error("PAYMENT_PROCESSING");
-    }
-    for (const item of order.items) {
-      const changed = await tx.productVariant.updateMany({
-        where: { id: item.variantId, isActive: true, stock: { gte: item.quantity } },
-        data: { stock: { decrement: item.quantity } }
-      });
-      if (changed.count !== 1) throw new Error("STOCK_UNAVAILABLE");
-    }
-    return tx.order.update({
-      where: { id: order.id },
-      data: { paymentStatus: "PAID", paymentRef: paymentId, razorpayPaymentId: paymentId, status: "CONFIRMED" },
-      include: { items: true }
-    });
-  });
-}
-
-app.post("/api/payments/verify", requireAuth, asyncRoute(async (req, res) => {
-  const parsed = z.object({
-    orderId: z.string().min(1),
-    razorpay_order_id: z.string().min(1),
-    razorpay_payment_id: z.string().min(1),
-    razorpay_signature: z.string().min(1)
-  }).safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: "Payment verification details are incomplete" });
-  const secret = process.env.RAZORPAY_KEY_SECRET;
-  if (!secret) return res.status(503).json({ error: "Payment verification is not configured" });
-  const order = await prisma.order.findFirst({ where: { id: parsed.data.orderId, userId: req.userId! } });
-  if (!order) return res.status(404).json({ error: "Order not found" });
-  if (order.paymentStatus === "PAID") return res.json({ verified: true, paymentStatus: "PAID", orderId: order.id });
-  if (!order.razorpayOrderId || order.razorpayOrderId !== parsed.data.razorpay_order_id) return res.status(400).json({ error: "Payment does not match this SizeSync order" });
-  const expected = createHmac("sha256", secret).update(order.razorpayOrderId + "|" + parsed.data.razorpay_payment_id).digest("hex");
-  const expectedBuffer = Buffer.from(expected, "hex");
-  const receivedBuffer = Buffer.from(parsed.data.razorpay_signature, "hex");
-  if (expectedBuffer.length !== receivedBuffer.length || !timingSafeEqual(expectedBuffer, receivedBuffer)) return res.status(400).json({ error: "Payment signature verification failed" });
+// This endpoint records a simulated payment only. It never contacts a bank, UPI app or payment provider.
+app.post("/api/payments/demo-confirm", requireAuth, asyncRoute(async (req, res) => {
+  const parsed = z.object({ orderId: z.string().min(1) }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "A valid order is required" });
   try {
-    const updated = await markOrderPaid(order.id, order.razorpayOrderId, parsed.data.razorpay_payment_id);
-    return res.json({ verified: true, paymentStatus: updated.paymentStatus, orderId: updated.id });
+    const result = await prisma.$transaction(async tx => {
+      const order = await tx.order.findFirst({
+        where: { id: parsed.data.orderId, userId: req.userId! },
+        include: { items: true }
+      });
+      if (!order) throw new Error("ORDER_NOT_FOUND");
+      if (order.paymentStatus === "DEMO_PAID") return order;
+      if (order.paymentStatus !== "UNPAID") throw new Error("PAYMENT_NOT_PENDING");
+      const claimed = await tx.order.updateMany({
+        where: { id: order.id, userId: req.userId!, paymentStatus: "UNPAID" },
+        data: { paymentStatus: "PROCESSING" }
+      });
+      if (claimed.count !== 1) throw new Error("PAYMENT_ALREADY_PROCESSING");
+      for (const item of order.items) {
+        const changed = await tx.productVariant.updateMany({
+          where: { id: item.variantId, isActive: true, stock: { gte: item.quantity } },
+          data: { stock: { decrement: item.quantity } }
+        });
+        if (changed.count !== 1) throw new Error("STOCK_UNAVAILABLE");
+      }
+      return tx.order.update({
+        where: { id: order.id },
+        data: { paymentStatus: "DEMO_PAID", paymentRef: "DEMO-QR-" + order.id, status: "CONFIRMED" },
+        include: { items: true }
+      });
+    });
+    return res.json({ confirmed: true, paymentStatus: result.paymentStatus, orderId: result.id, message: "Demo payment recorded. No real money was transferred." });
   } catch (error) {
-    if (error instanceof Error && error.message === "STOCK_UNAVAILABLE") return res.status(409).json({ error: "Payment was received, but stock needs store review. Please contact SizeSync support before placing another order." });
+    if (error instanceof Error && error.message === "ORDER_NOT_FOUND") return res.status(404).json({ error: "Order not found" });
+    if (error instanceof Error && error.message === "PAYMENT_NOT_PENDING") return res.status(409).json({ error: "This order is not awaiting demo payment." });
+    if (error instanceof Error && error.message === "PAYMENT_ALREADY_PROCESSING") return res.status(409).json({ error: "Payment confirmation is already being processed. Refresh your orders." });
+    if (error instanceof Error && error.message === "STOCK_UNAVAILABLE") return res.status(409).json({ error: "Stock is no longer available. Please contact the store." });
     throw error;
   }
-}));
-
-app.post("/api/payments/webhook", asyncRoute(async (req, res) => {
-  const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
-  const signature = req.headers["x-razorpay-signature"];
-  const rawBody = (req as Request & { rawBody?: Buffer }).rawBody;
-  if (!webhookSecret || typeof signature !== "string" || !rawBody) return res.status(400).json({ error: "Webhook verification is not configured" });
-  const expected = createHmac("sha256", webhookSecret).update(rawBody).digest("hex");
-  const expectedBuffer = Buffer.from(expected, "hex");
-  const receivedBuffer = Buffer.from(signature, "hex");
-  if (expectedBuffer.length !== receivedBuffer.length || !timingSafeEqual(expectedBuffer, receivedBuffer)) return res.status(400).json({ error: "Invalid webhook signature" });
-  const event = req.body as { event?: string; payload?: { payment?: { entity?: { id?: string; order_id?: string } } } };
-  const payment = event.payload?.payment?.entity;
-  if (event.event === "payment.captured" && payment?.id && payment.order_id) {
-    const order = await prisma.order.findFirst({ where: { razorpayOrderId: payment.order_id } });
-    if (order && order.paymentStatus !== "PAID") {
-      try { await markOrderPaid(order.id, payment.order_id, payment.id); }
-      catch (error) { console.error("Could not reconcile captured Razorpay payment:", error); return res.status(500).json({ error: "Payment reconciliation needs retry" }); }
-    }
-  } else if (event.event === "payment.failed" && payment?.order_id) {
-    await prisma.order.updateMany({ where: { razorpayOrderId: payment.order_id, paymentStatus: "UNPAID" }, data: { paymentStatus: "FAILED" } });
-  }
-  return res.json({ received: true });
 }));
 
 app.get("/api/orders", requireAuth, asyncRoute(async (req, res) => {
