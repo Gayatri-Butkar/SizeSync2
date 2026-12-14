@@ -84,10 +84,17 @@ try {
 
   result = await call("/api/checkout", { method: "POST", body: JSON.stringify({ shippingAddress: "Flat 1, Test Building, Mumbai 400001" }) }, token);
   assert.equal(result.response.status, 201, JSON.stringify(result.data));
-  assert.equal(result.data.paymentStatus, "NOT_PAID");
+  assert.equal(result.data.payment.status, "UNPAID");
+  assert.equal(result.data.payment.isRealPayment, false);
+  const demoOrderId = result.data.order.id;
+  result = await call("/api/payments/demo-confirm", { method: "POST", body: JSON.stringify({ orderId: demoOrderId }) }, token);
+  assert.equal(result.response.status, 200, JSON.stringify(result.data));
+  assert.equal(result.data.paymentStatus, "DEMO_PAID");
+  assert.equal(result.data.confirmed, true);
   result = await call("/api/orders", {}, token);
   assert.equal(result.response.status, 200);
   assert.equal(result.data.items.length, 1);
+  assert.equal(result.data.items[0].paymentStatus, "DEMO_PAID");
   result = await call("/api/cart", {}, token);
   assert.equal(result.data.items.length, 0);
 
@@ -155,7 +162,7 @@ try {
   result = await call("/api/auth/logout", { method: "POST" }, adminToken);
   assert.equal(result.response.status, 200);
 
-  console.log("SizeSync API smoke tests passed: auth, profile, catalogue, measurements, verified sizing, wishlist, cart, checkout, orders, admin product/chart/inventory and cancellation stock restoration.");
+  console.log("SizeSync API smoke tests passed: auth, profile, catalogue, measurements, verified sizing, wishlist, cart, demo QR checkout/payment, orders, admin product/chart/inventory and cancellation stock restoration.");
 } catch (error) {
   console.error("SizeSync API smoke test failed:", error);
   process.exitCode = 1;
