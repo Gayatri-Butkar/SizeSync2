@@ -172,6 +172,9 @@ model Order {
   status      OrderStatus @default(PENDING)
   totalPaise  Int
   paymentRef  String?
+  paymentStatus String     @default("UNPAID")
+  razorpayOrderId String? @unique
+  razorpayPaymentId String? @unique
   shippingAddress String      @default("")
   items       OrderItem[]
   createdAt   DateTime    @default(now())
