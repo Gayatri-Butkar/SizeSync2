@@ -319,6 +319,7 @@ app.post("/api/payments/demo-confirm", requireAuth, asyncRoute(async (req, res) 
       });
       if (!order) throw new Error("ORDER_NOT_FOUND");
       if (order.paymentStatus === "DEMO_PAID") return order;
+      if (order.razorpayOrderId) throw new Error("NOT_DEMO_ORDER");
       if (order.paymentStatus !== "UNPAID") throw new Error("PAYMENT_NOT_PENDING");
       const claimed = await tx.order.updateMany({
         where: { id: order.id, userId: req.userId!, paymentStatus: "UNPAID" },
@@ -341,6 +342,7 @@ app.post("/api/payments/demo-confirm", requireAuth, asyncRoute(async (req, res) 
     return res.json({ confirmed: true, paymentStatus: result.paymentStatus, orderId: result.id, message: "Demo payment recorded. No real money was transferred." });
   } catch (error) {
     if (error instanceof Error && error.message === "ORDER_NOT_FOUND") return res.status(404).json({ error: "Order not found" });
+    if (error instanceof Error && error.message === "NOT_DEMO_ORDER") return res.status(409).json({ error: "This order was created with the previous payment flow and cannot be marked as a demo payment." });
     if (error instanceof Error && error.message === "PAYMENT_NOT_PENDING") return res.status(409).json({ error: "This order is not awaiting demo payment." });
     if (error instanceof Error && error.message === "PAYMENT_ALREADY_PROCESSING") return res.status(409).json({ error: "Payment confirmation is already being processed. Refresh your orders." });
     if (error instanceof Error && error.message === "STOCK_UNAVAILABLE") return res.status(409).json({ error: "Stock is no longer available. Please contact the store." });
